@@ -1,0 +1,16 @@
+{
+  "name": "Joline – suivi du chiot",
+  "short_name": "Joline",
+  "description": "Rappels vaccins, vermifuges, alimentation et éducation de Joline, chiot whippet.",
+  "lang": "fr",
+  "start_url": "./#accueil",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf6f1",
+  "theme_color": "#c8693f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
