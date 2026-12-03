@@ -1,0 +1,14 @@
+{
+  "appId": "app.joline.chiot",
+  "appName": "Joline",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#faf6f1"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#c8693f",
+      "smallIcon": "ic_stat_paw"
+    }
+  }
+}

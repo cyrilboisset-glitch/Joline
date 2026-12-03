@@ -1,0 +1,69 @@
+name: APK Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Dépendances et tests
+        run: |
+          npm ci
+          npm test
+
+      - name: Copie de l'appli web dans le projet Android
+        run: |
+          npm run build:web
+          npx cap sync android
+
+      - name: Clé de signature permanente (si configurée dans les secrets)
+        if: env.KEYSTORE_BASE64 != ''
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/joline.keystore"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/joline.keystore" >> "$GITHUB_ENV"
+
+      - name: Compilation de l'APK
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk ../Joline.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Joline-apk
+          path: Joline.apk
+
+      - name: Publication (page Releases)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Joline 1.0.${{ github.run_number }}
+          make_latest: true
+          files: Joline.apk
+          body: |
+            Télécharger **Joline.apk** ci-dessous et l'ouvrir sur le téléphone Android.
+            Lien permanent vers la dernière version : https://github.com/${{ github.repository }}/releases/latest/download/Joline.apk

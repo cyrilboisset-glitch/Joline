@@ -4,6 +4,7 @@ import {
 import {
   today, addDays, diffDays, ageDays, ageLabel, frDate, frDateLong, relLabel, buildItems, projectAll,
 } from './schedule.js';
+import { isNative, shareFile, scheduleAll, notificationStatus, requestNotifications } from './native.js';
 
 // ---------------------------------------------------------------------------
 // État (stocké sur l'appareil, dans le navigateur)
@@ -48,6 +49,7 @@ let state = load();
 function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
+    scheduleNativeSoon();
   } catch {
     toast("Impossible d'enregistrer sur cet appareil (mémoire pleine ou navigation privée).");
   }
@@ -377,7 +379,7 @@ views.reglages = () => {
   const p = state.profile;
   const c = state.contacts;
   const chk = (n, l, d) => `<label class="check"><input type="checkbox" name="${n}" ${p[n] ? 'checked' : ''}> <span>${l}${d ? `<br><span class="muted small">${d}</span>` : ''}</span></label>`;
-  const notif = 'Notification' in window ? Notification.permission : 'unsupported';
+  const notif = isNative ? (nativeNotif || 'prompt') : 'Notification' in window ? Notification.permission : 'unsupported';
   return `
     <h1 class="page-title">Réglages</h1>
     <form data-form="profile" class="form">
@@ -437,7 +439,9 @@ views.reglages = () => {
       <h2>🔔 Rappels</h2>
       <p class="small"><strong>Le plus fiable : exportez le calendrier vers votre agenda</strong> (Google Agenda, Apple Calendrier). Chaque rappel y arrive avec une alerte à J-7, J-1 et le jour J à 9 h, même quand l'appli est fermée. Pensez à refaire l'export après avoir marqué des rappels comme faits ou changé des réglages.</p>
       <button class="btn block" data-action="ics">📅 Exporter vers l'agenda (.ics, 2 ans)</button>
-      <p class="small">Notifications de l'appli : affichées à J-7, J-1 et le jour J quand vous ouvrez l'appli. Sur iPhone, installez d'abord l'appli sur l'écran d'accueil (Partager › Sur l'écran d'accueil).</p>
+      ${isNative
+    ? '<p class="small"><strong>Notifications Android :</strong> programmées automatiquement à J-7, J-1 et le jour J à 9 h, même appli fermée (4 mois à l\'avance, reprogrammées à chaque modification). Si elles n\'arrivent pas, désactivez l\'optimisation de batterie pour Joline dans les réglages du téléphone.</p>'
+    : '<p class="small">Notifications de l\'appli : affichées à J-7, J-1 et le jour J quand vous ouvrez l\'appli. Sur iPhone, installez d\'abord l\'appli sur l\'écran d\'accueil (Partager › Sur l\'écran d\'accueil).</p>'}
       <button class="btn ghost block" data-action="notif" ${notif === 'unsupported' || notif === 'granted' ? 'disabled' : ''}>${notif === 'granted' ? '✅ Notifications activées' : notif === 'denied' ? 'Notifications refusées (à changer dans les réglages du téléphone)' : notif === 'unsupported' ? 'Notifications non disponibles ici' : '🔔 Activer les notifications'}</button>
     </section>
     <section class="card">
@@ -546,6 +550,10 @@ function exportIcs() {
 }
 
 function download(name, content, type) {
+  if (isNative) {
+    shareFile(name, content).catch(() => toast("Impossible d'enregistrer le fichier"));
+    return;
+  }
   const blob = new Blob([content], { type });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -588,6 +596,13 @@ function printCarnet() {
     <h2>Consultations</h2>${tbl([...state.visits].sort((a, b) => a.date.localeCompare(b.date)).map((v) => [frDate(v.date), v.reason, v.notes || '']), ['Date', 'Motif', 'Notes'])}
     <h2>Prochaines échéances</h2>${tbl(upcoming.map((i) => [frDate(i.due), i.title]), ['Date', 'Rappel'])}
     <p class="small">Document généré le ${frDate(today())}. Rappels indicatifs à valider par le vétérinaire.</p>`;
+  if (isNative) {
+    const css = 'body{font:14px/1.4 sans-serif;margin:24px;color:#000}table{width:100%;border-collapse:collapse;margin:6px 0 14px}th,td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}h2{margin-top:18px}';
+    const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Carnet de santé de ${esc(p.name)}</title><style>${css}</style></head><body>${$('#print').innerHTML}</body></html>`;
+    toast('Ouvrez le fichier dans Chrome, puis ⋮ › Partager › Imprimer pour un PDF');
+    download(`Carnet-${p.name}.html`, html, 'text/html');
+    return;
+  }
   window.print();
 }
 
@@ -684,6 +699,10 @@ document.addEventListener('click', (e) => {
     case 'print': printCarnet(); break;
     case 'ics': exportIcs(); break;
     case 'notif':
+      if (isNative) {
+        requestNotifications().then((r) => { nativeNotif = r; if (r === 'granted') { toast('Notifications activées'); scheduleNativeSoon(0); } rerender(); });
+        break;
+      }
       Notification.requestPermission().then((r) => { if (r === 'granted') { toast('Notifications activées'); checkNotifications(); } rerender(); });
       break;
     case 'export-json': download(`${state.profile.name}-sauvegarde-${today()}.json`, JSON.stringify(state, null, 2), 'application/json'); break;
@@ -780,8 +799,29 @@ document.addEventListener('submit', (e) => {
 // ---------------------------------------------------------------------------
 // Démarrage
 // ---------------------------------------------------------------------------
+// Notifications Android (Capacitor)
+let nativeNotif = null;
+function scheduleNativeSoon(delay = 1500) {
+  if (!isNative) return;
+  clearTimeout(scheduleNativeSoon.t);
+  scheduleNativeSoon.t = setTimeout(() => {
+    scheduleAll(buildItems(state), state.profile.name, today(), { addDays, frDate, relLabel, catOf }).catch(() => {});
+  }, delay);
+}
+
 render();
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+if (isNative) {
+  notificationStatus().then(async (st) => {
+    nativeNotif = st;
+    if (st === 'prompt' || st === 'prompt-with-rationale') nativeNotif = await requestNotifications();
+    scheduleNativeSoon(0);
+    if (location.hash === '#reglages') rerender();
+  }).catch(() => {});
+} else if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').then(() => checkNotifications()).catch(() => {});
 } else checkNotifications();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { rerender(); checkNotifications(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  rerender();
+  if (isNative) scheduleNativeSoon(0); else checkNotifications();
+});

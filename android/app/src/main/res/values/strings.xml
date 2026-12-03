@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Joline</string>
+    <string name="title_activity_main">Joline</string>
+    <string name="package_name">app.joline.chiot</string>
+    <string name="custom_url_scheme">app.joline.chiot</string>
+</resources>
