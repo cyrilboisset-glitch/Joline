@@ -33,7 +33,21 @@ Tous les rappels pour ne rien oublier : vaccins, vermifuges, puces et tiques, re
   - notifications locales à l'ouverture de l'appli.
 - **Sauvegarde** : export et import d'un fichier JSON. Les données restent sur le téléphone.
 
-## Installer sur le téléphone
+## Application Android (APK)
+
+À chaque modification de `main`, GitHub Actions construit l'APK et le publie dans les **Releases** du dépôt.
+
+- Lien direct vers la dernière version : `https://github.com/cyrilboisset-glitch/Joline/releases/latest/download/Joline.apk`
+- Sur le téléphone : télécharger le fichier, l'ouvrir, puis autoriser « Installer des applis inconnues » pour le navigateur si Android le demande.
+- Dans l'APK, les notifications sont programmées à J-7, J-1 et le jour J à 9 h, **même appli fermée**.
+
+**Mises à jour.** Sans clé permanente, chaque APK est signé avec une clé temporaire différente. Android refuse alors d'installer la nouvelle version par-dessus l'ancienne : il faut désinstaller, ce qui **efface les données**. Avant une mise à jour, faites donc *Réglages › Exporter une sauvegarde*, puis restaurez-la après l'installation.
+
+Pour des mises à jour sans désinstallation, ajoutez dans *Settings › Secrets and variables › Actions* :
+- `KEYSTORE_BASE64` : le fichier keystore encodé en base64 ;
+- `KEYSTORE_PASSWORD` : son mot de passe (alias `joline`).
+
+## Installer la version web sur le téléphone
 
 1. Publier l'appli avec GitHub Pages : dans le dépôt, ouvrir **Settings**, puis **Pages**, choisir *Source : Deploy from a branch*, puis *main* et */ (root)*.
 2. Ouvrir l'adresse indiquée (`https://<compte>.github.io/joline/`) sur le téléphone.
