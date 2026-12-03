@@ -4,4 +4,6 @@
     <string name="title_activity_main">Joline</string>
     <string name="package_name">app.joline.chiot</string>
     <string name="custom_url_scheme">app.joline.chiot</string>
+    <string name="widget_label">Joline</string>
+    <string name="widget_description">L\'âge de Joline et ses prochains rappels</string>
 </resources>

@@ -2,7 +2,16 @@
 // Dans le navigateur, `isNative` vaut false et rien ici n'est utilisé.
 const cap = window.Capacitor;
 export const isNative = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
-const plugins = () => (cap && cap.Plugins) || {};
+const cache = {};
+// Accès à un module natif : enregistré à la demande via Capacitor.registerPlugin.
+function plugin(name) {
+  if (!cap) return null;
+  if (cap.Plugins && cap.Plugins[name]) return cap.Plugins[name];
+  if (typeof cap.registerPlugin !== 'function') return null;
+  cache[name] = cache[name] || cap.registerPlugin(name);
+  return cache[name];
+}
+const plugins = () => new Proxy({}, { get: (_, name) => plugin(name) });
 
 // Enregistre un fichier puis ouvre la feuille de partage Android
 // (Drive, e-mail, Agenda, Fichiers…).
@@ -69,4 +78,11 @@ export async function scheduleAll(items, name, now, { addDays, frDate, relLabel,
   // Android limite le nombre d'alarmes par application.
   list.sort((a, b) => a.schedule.at - b.schedule.at);
   if (list.length) await LocalNotifications.schedule({ notifications: list.slice(0, 300) });
+}
+
+// Envoie au widget d'écran d'accueil le résumé à afficher.
+export async function updateWidget(payload) {
+  const w = plugin('JolineWidget');
+  if (!w) return;
+  await w.update({ data: JSON.stringify(payload) });
 }

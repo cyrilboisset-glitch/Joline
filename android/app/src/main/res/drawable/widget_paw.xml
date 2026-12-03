@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <group android:scaleX="0.72" android:scaleY="0.72" android:pivotX="256" android:pivotY="256">
+        <path android:fillColor="@color/widget_paw" android:pathData="M164,330a92,80 0 1,0 184,0a92,80 0 1,0 -184,0z"/>
+        <path android:fillColor="@color/widget_paw" android:pathData="M112,222a38,50 0 1,0 76,0a38,50 0 1,0 -76,0z"/>
+        <path android:fillColor="@color/widget_paw" android:pathData="M176,160a38,52 0 1,0 76,0a38,52 0 1,0 -76,0z"/>
+        <path android:fillColor="@color/widget_paw" android:pathData="M260,160a38,52 0 1,0 76,0a38,52 0 1,0 -76,0z"/>
+        <path android:fillColor="@color/widget_paw" android:pathData="M324,222a38,50 0 1,0 76,0a38,50 0 1,0 -76,0z"/>
+    </group>
+</vector>

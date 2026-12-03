@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg_start">#C8693F</color>
+    <color name="widget_bg_end">#E9A06F</color>
+    <color name="widget_on_bg">#FFFFFF</color>
+    <color name="widget_on_bg_soft">#F3FFFFFF</color>
+    <color name="widget_row">#F2FFF9F4</color>
+    <color name="widget_row_text">#2D2520</color>
+    <color name="widget_chip">#FBE3D3</color>
+    <color name="widget_chip_text">#8A3F1E</color>
+    <color name="widget_soon">#F0B23E</color>
+    <color name="widget_late">#C0392B</color>
+    <color name="widget_avatar_ring">#FFF9F4</color>
+    <color name="widget_paw">#C8693F</color>
+</resources>

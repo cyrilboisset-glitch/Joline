@@ -4,7 +4,7 @@ import {
 import {
   today, addDays, diffDays, ageDays, ageLabel, frDate, frDateLong, relLabel, buildItems, projectAll,
 } from './schedule.js';
-import { isNative, shareFile, scheduleAll, notificationStatus, requestNotifications } from './native.js';
+import { isNative, shareFile, scheduleAll, notificationStatus, requestNotifications, updateWidget } from './native.js';
 
 // ---------------------------------------------------------------------------
 // État (stocké sur l'appareil, dans le navigateur)
@@ -799,13 +799,33 @@ document.addEventListener('submit', (e) => {
 // ---------------------------------------------------------------------------
 // Démarrage
 // ---------------------------------------------------------------------------
+// Résumé pour le widget Android : âge, poids, 3 prochains rappels.
+function widgetPayload(items) {
+  const now = today();
+  const todo = items.filter((i) => !i.done && i.kind !== 'info');
+  const late = todo.filter((i) => i.due < now);
+  const next = [...late, ...todo.filter((i) => i.due >= now)].slice(0, 3);
+  const w = lastWeight();
+  return {
+    name: state.profile.name,
+    birth: state.profile.birth,
+    breed: state.profile.breed,
+    photo: state.profile.photo || '',
+    weight: w ? `${String(w.kg).replace('.', ',')} kg` : '',
+    lateCount: late.length,
+    items: next.map((i) => ({ title: i.title, due: i.due, icon: catOf(i.cat).icon })),
+  };
+}
+
 // Notifications Android (Capacitor)
 let nativeNotif = null;
 function scheduleNativeSoon(delay = 1500) {
   if (!isNative) return;
   clearTimeout(scheduleNativeSoon.t);
   scheduleNativeSoon.t = setTimeout(() => {
-    scheduleAll(buildItems(state), state.profile.name, today(), { addDays, frDate, relLabel, catOf }).catch(() => {});
+    const items = buildItems(state);
+    scheduleAll(items, state.profile.name, today(), { addDays, frDate, relLabel, catOf }).catch(() => {});
+    updateWidget(widgetPayload(items)).catch(() => {});
   }, delay);
 }
 
