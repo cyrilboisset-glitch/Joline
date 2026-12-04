@@ -57,3 +57,15 @@ export async function updateWidget(payload) {
   if (!w) return;
   await w.update({ data: JSON.stringify(payload) });
 }
+
+// Programme une liste de notifications [{ at: Date, title, body }] (remplace les précédentes).
+export async function scheduleList(items) {
+  const n = plugin('LocalNotifications');
+  if (!n || (await notificationStatus()) !== 'granted') return;
+  const pending = await n.getPending();
+  if (pending.notifications.length) await n.cancel({ notifications: pending.notifications.map((x) => ({ id: x.id })) });
+  const now = Date.now();
+  const list = items.filter((x) => x.at.getTime() > now).sort((a, b) => a.at - b.at).slice(0, 60)
+    .map((x, i) => ({ id: 1000 + i, title: x.title, body: x.body, schedule: { at: x.at, allowWhileIdle: true } }));
+  if (list.length) await n.schedule({ notifications: list });
+}

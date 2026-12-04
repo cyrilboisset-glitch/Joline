@@ -55,6 +55,20 @@ Dossier [`education/`](education/). C'est un programme quotidien d'**éducation 
   - plafond quotidien des points d'entraînement, pour ne jamais pousser au surentraînement ;
   - 7 rangs, de « Chiot curieux » à « Légende des lévriers » ;
   - boutique de récompenses modifiable (jouet, balade, copain chien…).
+- **Lien avec Calendrier congés** (*Plus › Mon planning*) :
+  - le cycle matin / après-midi est calculé avec la même règle que le Calendrier ;
+  - vos congés et fériés chômés arrivent en important le fichier « Exporter » du Calendrier ;
+  - les séances sont placées dans vos moments libres : après 13 h 30 en poste du matin, avant 11 h en poste d'après-midi, toute la journée en repos ou en congé ;
+  - une notification par séance ;
+  - alerte quand une absence est trop longue pour son âge.
+- **Guide de l'arrivée** :
+  - avant le jour J : listes à cocher (maison, à emporter, documents à recevoir de l'éleveur), questions à poser, conseils pour le trajet ;
+  - bouton « On est arrivés ! Débuter » : le guide suit ensuite l'heure réelle, étape par étape ;
+  - journal en un geste (pipi, caca, accident, repas, sieste, réveil, jeu), avec le calcul de la prochaine sortie pipi et une alerte de sieste ;
+  - programme heure par heure pour les 7 premiers jours, calé sur votre planning : repas, siestes, coucher, sortie de nuit ;
+  - un thème par jour : décompression, routine, séparations, harnais, vétérinaire, découvertes, bilan ;
+  - notifications des moments clés ;
+  - éducation allégée : aucun exercice le jour J, puis 3 mini-séances.
 - **69 exercices en 12 familles** : bases, rappel, laisse, calme, socialisation, soins, jeux, spécial lévrier, obéissance (au pied, stop, rester hors de vue, apport…), tours (patte, slalom, salut, ranger ses jouets…), sport adapté à la croissance (proprioception, cavaletti, initiation à l'agility et au coursing) et bien-être (menton posé, massage, balade-flair, routine du soir).
 - **Fiche d'exercice** : 3 niveaux, étapes, astuces, erreurs à éviter, vidéos YouTube, minuteur, clicker sonore, note de la séance.
 - **Progrès** : séries, calendrier des 12 dernières semaines, 14 badges, avancement par famille.

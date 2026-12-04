@@ -6,7 +6,11 @@ import {
   maxSessions, sessionsOn, hardOn, DAILY_TRAINING_CAP, trainingPointsOn, earned, balance, rankOf, redeem,
   DEFAULT_REWARDS, dailyBonuses,
 } from './plan.js';
-import { isNative, shareFile, scheduleDaily, notificationStatus, requestNotifications, updateWidget } from './native.js';
+import { isNative, shareFile, scheduleList, notificationStatus, requestNotifications, updateWidget } from './native.js';
+import { DEFAULT_WORK, dayInfo, sessionTimes, aloneWarning, importCalendar, fmtH, fmtDur, toMin, maxAlone } from './work.js';
+import {
+  DEFAULT_ARRIVAL, PREP, BRING, DOCS, ASK, arrivalState, guideDay, timeline, pottyAdvice, todayStats, LOG_TYPES, minOfDay, startDate,
+} from './arrival.js';
 
 // ---------------------------------------------------------------------------
 // État
@@ -14,15 +18,20 @@ import { isNative, shareFile, scheduleDaily, notificationStatus, requestNotifica
 const KEY = 'joline-education-v1';
 const defaults = () => ({
   profile: { name: 'Joline', birth: '2026-09-27' },
-  settings: { size: 5, reminder: '18:00', sound: true, welcomed: false, restDay: 0 },
+  settings: { size: 5, reminder: '18:00', sound: true, welcomed: false, restDay: 0, work: { ...DEFAULT_WORK } },
   progress: {}, plans: {}, swapped: {}, checkins: {}, needs: {}, ledger: [], rewards: DEFAULT_REWARDS.map((r) => ({ ...r })),
+  workData: {}, arrival: { ...DEFAULT_ARRIVAL, logs: [], checks: {} },
 });
 function load() {
   const d = defaults();
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (!s) return d;
-    return { ...d, ...s, profile: { ...d.profile, ...s.profile }, settings: { ...d.settings, ...s.settings } };
+    return {
+      ...d, ...s, profile: { ...d.profile, ...s.profile },
+      settings: { ...d.settings, ...s.settings, work: { ...DEFAULT_WORK, ...(s.settings?.work || {}) } },
+      arrival: { ...d.arrival, ...(s.arrival || {}) },
+    };
   } catch { return d; }
 }
 let state = load();
@@ -75,7 +84,7 @@ function beep(freq = 2200, dur = 0.035, vol = 0.5) {
 // ---------------------------------------------------------------------------
 // Composants
 // ---------------------------------------------------------------------------
-function exCard(id, date) {
+function exCard(id, date, time) {
   const ex = byId(id);
   const p = prog(state, id);
   const done = doneToday(state, id, date);
@@ -85,7 +94,7 @@ function exCard(id, date) {
     <button class="ex-main" data-action="open" data-id="${id}">
       <span class="ex-icon">${done ? '✅' : c.icon}</span>
       <span class="ex-body">
-        <span class="ex-cat">${c.label} · ${ex.minutes} min</span>
+        <span class="ex-cat">${time != null ? `<b class="ex-time">🕑 ${fmtH(time)}</b> · ` : ''}${c.label} · ${ex.minutes} min</span>
         <span class="ex-title">${esc(ex.title)}</span>
         <span class="ex-meta">${status} <span class="dots">${levelDots(p)}</span></span>
       </span>
@@ -113,6 +122,35 @@ function pointsChip() {
 // ---------------------------------------------------------------------------
 // Vues
 // ---------------------------------------------------------------------------
+const KIND_ICON = { matin: '🌅', aprem: '🌇', repos: '🏡', conge: '🏖️', ferie: '🎉' };
+function freeText(info) {
+  const f = info.free.map(([a, b]) => `${fmtH(a)}–${fmtH(b)}`).join(' et ');
+  return `Libre ${f}${info.away ? ` · absent ${fmtDur(info.away[1] - info.away[0])}` : ''}${info.note ? ` · 📝 ${esc(info.note)}` : ''}`;
+}
+function nowMin() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+function countdown(ms) {
+  const m = Math.round(ms / 60000);
+  if (m <= 0) return 'maintenant';
+  return `dans ${fmtDur(m)}`;
+}
+
+function arrivalCard(now) {
+  const a = arrivalState(state);
+  const gd = guideDay(state, now);
+  if (!a.start) {
+    const until = diffDays(now, a.pickupDate);
+    if (until < -1 || until > 14) return '';
+    return `<a class="card arrival-card" href="#arrivee"><span class="big">🏡</span><span class="grow"><b>${until > 0 ? `Arrivée ${until === 1 ? 'demain' : `dans ${until} jours`}` : until === 0 ? "C'est le grand jour !" : 'Elle est arrivée ?'}</b><br><small>Préparer la maison, les papiers, le trajet, puis « Débuter » à l'arrivée.</small></span><span>›</span></a>`;
+  }
+  if (gd === null) return '';
+  const tl = timeline(state, now);
+  const nm = nowMin();
+  const next = tl.items.find((x) => x.min >= nm - 5);
+  const pa = pottyAdvice(state);
+  const pot = pa.asleep ? '😴 Elle dort' : pa.due ? `🌿 Pipi ${countdown(pa.due - Date.now())}` : '🌿 Notez ses pipis';
+  return `<a class="card arrival-card" href="#arrivee"><span class="big">🧭</span><span class="grow"><b>Guide de l'arrivée · ${tl.theme.title}</b><br><small>${pot}${next ? ` · ${fmtH(next.min)} ${esc(next.title)}` : ''}</small></span><span>›</span></a>`;
+}
+
 const views = {};
 
 views.jour = () => {
@@ -132,6 +170,13 @@ views.jour = () => {
   const sess = sessionsOn(state, now);
   const hard = hardOn(state, now);
   const max = maxSessions(week);
+  const info = dayInfo(state, now);
+  const linked = state.settings.work.linked;
+  const todo = plan.filter((id) => !doneToday(state, id, now));
+  const times = linked ? sessionTimes(info, plan.length) : [];
+  const timeOf = {};
+  plan.forEach((id, i) => { if (times[i] != null) timeOf[id] = times[i]; });
+  const alone = aloneWarning(state, info);
   const welcome = state.settings.welcomed ? '' : `<section class="card welcome">
     <h2>Bienvenue ! 🎓</h2>
     <p>Chaque jour, ${esc(state.profile.name)} reçoit un programme d'éducation et de dressage adapté à son âge, à ses progrès <b>et à son humeur</b>.</p>
@@ -154,16 +199,144 @@ views.jour = () => {
         <p class="hero-chips">${pointsChip()}${c ? `<span class="mode-chip">${MOODS[c.mood].icon} ${MODES[mode].label}</span>` : ''}</p>
       </div>
     </section>
+    ${arrivalCard(now)}
     ${welcome}
+    ${linked ? `<a class="card plan-card" href="#planning"><span class="plan-kind">${KIND_ICON[info.kind]}</span><span class="grow"><b>${info.label}</b><br><small class="muted">${freeText(info)}</small></span><span class="muted">›</span></a>` : ''}
+    ${alone ? `<section class="card warn"><p>🏠 ${alone}</p></section>` : ''}
     ${c ? '' : `<section class="card checkin"><h2>💚 Comment va ${esc(state.profile.name)} aujourd'hui ?</h2>${moodPicker(now, true)}<p class="small muted">Le programme s'adapte à son état. Plus de détails dans l'onglet Bien-être.</p></section>`}
     ${MODES[mode].text ? `<section class="card mode-card mode-${mode}"><h2>${MODES[mode].label}</h2><p>${MODES[mode].text}</p>${mode === 'off' ? '<button class="btn ghost" data-action="skip-rest">Faire le programme normal quand même</button>' : ''}</section>` : ''}
     ${fear ? `<section class="card warn"><p>🌱 ${fear}</p></section>` : ''}
     ${hard >= 3 ? '<section class="card warn"><p>😮‍💨 <b>Trois séances difficiles aujourd\'hui.</b> Arrêtez l\'éducation pour la journée : jeu libre, flair, câlins. Demain, on reprend plus facile.</p></section>' : ''}
     ${sess >= max ? `<section class="card warn"><p>🛑 <b>${sess} séances aujourd'hui</b> : c'est assez pour son âge. Le cerveau a besoin de repos pour retenir.</p></section>` : ''}
-    <div class="list">${plan.map((id) => exCard(id, now)).join('')}</div>
+    <div class="list">${plan.map((id) => exCard(id, now, timeOf[id])).join('')}</div>
+    ${linked && todo.length && times.length ? '<p class="small muted center">🕑 Heures conseillées selon votre planning : des séances courtes, réparties sur vos moments libres.</p>' : ''}
     ${pct === 1 ? `<section class="card done-card"><p>Programme terminé ! Le reste de la journée : siestes, balades, câlins. 🐾</p>${sess < max && hard < 3 && ['normal', 'excite'].includes(mode) ? '<button class="btn ghost" data-action="extra">➕ Un exercice de plus</button>' : ''}</section>` : ''}
     <section class="card"><h2>🦴 Ses besoins du jour</h2>${needsChips(now)}</section>
     <section class="card tip"><h2>💡 ${esc(pr[0])}</h2><p>${esc(pr[1])}</p></section>`;
+};
+
+let guideSel = null;
+views.arrivee = () => {
+  const a = arrivalState(state);
+  const now = today();
+  if (!a.start) {
+    const until = diffDays(now, a.pickupDate);
+    const ck = (list, group) => list.map(([k, l]) => `<label class="check-row ${a.checks[`${group}:${k}`] ? 'on' : ''}"><input type="checkbox" data-action="arr-check" data-key="${group}:${k}" ${a.checks[`${group}:${k}`] ? 'checked' : ''}> <span>${esc(l)}</span></label>`).join('');
+    const done = (list, group) => list.filter(([k]) => a.checks[`${group}:${k}`]).length;
+    const info = dayInfo(state, a.pickupDate);
+    return `
+    <h1 class="page-title">Arrivée de ${esc(state.profile.name)} 🏡</h1>
+    <section class="card hero-arr">
+      <p class="cap"><b>${frDate(a.pickupDate)}</b> · ${until > 1 ? `dans ${until} jours` : until === 1 ? 'demain' : until === 0 ? "aujourd'hui" : 'date passée'}</p>
+      <p>🕙 ${esc(a.pickupTime.replace(':', ' h '))} chez l'éleveur · 🚗 départ ${esc(a.leaveTime.replace(':', ' h '))}</p>
+      <p class="small muted">${ageText(state.profile.birth, a.pickupDate)} à son arrivée · ${info.label.toLowerCase()} ce jour-là</p>
+      <button class="btn block go" data-action="arr-start">🏠 On est arrivés ! Débuter le guide</button>
+      <p class="small muted">Touchez ce bouton en arrivant à la maison : le guide suit ensuite l'heure réelle, étape par étape.</p>
+    </section>
+    <details class="card" ${until > 0 ? 'open' : ''}><summary>🧰 Préparer la maison <small class="muted">${done(PREP, 'prep')}/${PREP.length}</small></summary>${ck(PREP, 'prep')}</details>
+    <details class="card" ${until <= 1 ? 'open' : ''}><summary>🎒 À emporter dimanche <small class="muted">${done(BRING, 'bring')}/${BRING.length}</small></summary>${ck(BRING, 'bring')}</details>
+    <section class="card"><h2>🕙 ${esc(a.pickupTime.replace(':', ' h '))} · Chez l'éleveur</h2>
+      <h3>Documents à recevoir</h3>${ck(DOCS, 'docs')}
+      <h3>Questions à poser</h3>${ASK.map((q) => `<p class="tipline">❓ ${esc(q)}</p>`).join('')}
+      <p class="tipline">🧸 Frottez le tissu sur sa mère et sa fratrie, et emportez-le.</p>
+      <p class="tipline">🌿 Juste avant de partir : un pipi chez l'éleveur.</p></section>
+    <section class="card"><h2>🚗 ${esc(a.leaveTime.replace(':', ' h '))} · Le trajet</h2>
+      <p>• Dans sa caisse attachée, ou sur les genoux d'un passager, sur un plaid. Jamais libre dans la voiture.</p>
+      <p>• Conduite douce, voiture tempérée, voix calme. Si elle pleure, ne la sortez pas de la caisse en roulant.</p>
+      <p>• Pas de pause sur les aires d'autoroute : ses vaccins ne sont pas complets. Si une pause est nécessaire, sur une serviette, à l'écart.</p>
+      <p>• Elle peut baver ou vomir : c'est le stress, pas grave.</p></section>
+    <form class="form card" data-form="arrival">
+      <h2>Réglages de l'arrivée</h2>
+      <label>Date <input type="date" name="pickupDate" value="${a.pickupDate}" required></label>
+      <label>Rendez-vous chez l'éleveur <input type="time" name="pickupTime" value="${a.pickupTime}" required></label>
+      <label>Départ de chez l'éleveur <input type="time" name="leaveTime" value="${a.leaveTime}" required></label>
+      <button class="btn">Enregistrer</button>
+    </form>`;
+  }
+  const sd = startDate(state);
+  const maxDay = Math.min(6, Math.max(0, diffDays(sd, now)));
+  const day = guideSel != null ? guideSel : maxDay;
+  const date = addDays(sd, day);
+  const tl = timeline(state, date);
+  const isToday = date === now;
+  const nm = nowMin();
+  const curIdx = isToday ? tl.items.reduce((k, x, i) => (x.min <= nm ? i : k), -1) : -1;
+  const next = isToday ? tl.items[curIdx + 1] : null;
+  const cur = curIdx >= 0 ? tl.items[curIdx] : null;
+  const pa = pottyAdvice(state);
+  const st = todayStats(state, now);
+  let potty = '';
+  if (isToday) {
+    if (pa.asleep) potty = `<p class="potty sleep">😴 ${pa.msg}</p>`;
+    else if (!pa.due) potty = `<p class="potty">🌿 ${pa.msg}</p>`;
+    else {
+      const ms = pa.due - Date.now();
+      potty = `<p class="potty ${ms <= 0 ? 'now' : ms < 15 * 60000 ? 'soon' : ''}">🌿 Prochaine sortie pipi : <b>${ms <= 0 ? 'MAINTENANT' : `${fmtH(minOfDay(pa.due))} (${countdown(ms)})`}</b>${pa.reasons.length ? ` <small>après ${pa.reasons.join(', ')}</small>` : ''}</p>`;
+      if (pa.awakeMin != null && pa.awakeMin > 75) potty += `<p class="potty soon">😴 Éveillée depuis ${fmtDur(pa.awakeMin)} : proposez une sieste au calme avec un objet à mâcher.</p>`;
+    }
+  }
+  return `
+    <h1 class="page-title">Guide de l'arrivée</h1>
+    <div class="day-tabs">${Array.from({ length: 7 }, (_, i) => `<button class="${i === day ? 'on' : ''} ${i > maxDay ? 'future' : ''}" data-action="guide-day" data-day="${i}">J${i + 1}</button>`).join('')}</div>
+    ${isToday ? `<section class="card now-card">
+      <p class="clock">${fmtH(nm)}</p>
+      ${cur ? `<p class="small muted">En ce moment</p><h2>${cur.icon} ${esc(cur.title)}</h2><p>${esc(cur.text)}</p>` : '<h2>Bonne journée !</h2>'}
+      ${next ? `<p class="next">Ensuite à <b>${fmtH(next.min)}</b> (${countdown((next.min - nm) * 60000)}) : ${next.icon} ${esc(next.title)}</p>` : ''}
+      ${potty}
+      <div class="log-btns">${Object.entries(LOG_TYPES).map(([k, [i, l]]) => `<button data-action="arr-log" data-type="${k}"><span>${i}</span><small>${l}</small></button>`).join('')}</div>
+      <p class="small muted center">Aujourd'hui : ${st.dehors} dehors · ${st.accidents} accident${st.accidents > 1 ? 's' : ''} · ${st.repas} repas</p>
+    </section>` : ''}
+    <section class="card"><h2>${tl.theme.title}</h2>${tl.theme.goals.map((g) => `<p>✔️ ${esc(g)}</p>`).join('')}<p class="small muted">💡 ${esc(tl.theme.tip)}</p></section>
+    <section class="card plan-mini"><p>${KIND_ICON[tl.info.kind]} <b>${tl.info.label}</b> · ${freeText(tl.info)}</p></section>
+    ${tl.warn ? `<section class="card warn"><p>🏠 ${tl.warn}</p><p class="small">Si vous avez pu poser des congés, importez le Calendrier (Plus › Mon planning) : la journée passera en « congé ».</p></section>` : ''}
+    <section class="card"><h2>Heure par heure</h2><div class="timeline">${tl.items.map((x, i) => `<div class="tl ${isToday && i < curIdx ? 'past' : ''} ${i === curIdx ? 'cur' : ''} ${x.night ? 'night' : ''}"><span class="tl-h">${fmtH(x.min)}</span><div><b>${x.icon} ${esc(x.title)}</b><p class="small">${esc(x.text)}</p></div></div>`).join('')}</div></section>
+    ${isToday && st.logs.length ? `<section class="card"><h2>Journal du jour</h2>${[...st.logs].reverse().map((l) => `<div class="log"><span>${fmtH(minOfDay(l.t))}</span><span class="grow">${LOG_TYPES[l.type][0]} ${LOG_TYPES[l.type][1]}</span></div>`).join('')}<button class="btn ghost block" data-action="arr-undo">↩️ Annuler le dernier</button></section>` : ''}
+    <section class="card"><h2>🌙 Les nuits</h2>
+      <p>• Les 3 premières nuits sont souvent difficiles : elle dort près de vous, c'est normal et ce n'est pas une mauvaise habitude.</p>
+      <p>• Pleurs : vérifiez d'abord le besoin (pipi). Ensuite, présence calme, sans la sortir de la caisse pour jouer.</p>
+      <p>• Le panier pourra s'éloigner progressivement de votre lit après 1 à 2 semaines.</p></section>
+    <details class="card"><summary>⚙️ Corriger le début du guide</summary>
+      <p class="small">Début enregistré : ${new Date(a.start).toLocaleString('fr-FR', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}</p>
+      <button class="btn ghost block" data-action="arr-reset">Revenir avant l'arrivée</button></details>`;
+};
+
+views.planning = () => {
+  const w = state.settings.work;
+  const wd = state.workData || {};
+  const now = today();
+  const nLeaves = Object.keys(wd.leaves || {}).filter((d) => d >= now).length;
+  const week = ageWeeks(state.profile.birth, now);
+  const days = Array.from({ length: 14 }, (_, i) => addDays(now, i)).map((d) => {
+    const info = dayInfo(state, d);
+    const t = sessionTimes(info, Number(state.settings.size) === 3 ? 3 : 5);
+    const warn = aloneWarning(state, info);
+    return `<div class="pl-day ${info.kind}"><div class="pl-date"><b>${frDate(d, { weekday: 'short' })}</b><small>${frDate(d, { day: 'numeric', month: 'short' })}</small></div>
+      <div class="grow"><b>${KIND_ICON[info.kind]} ${info.label}</b><br><small class="muted">${freeText(info)}</small>
+      ${t.length ? `<br><small>🎓 ${t.map(fmtH).join(' · ')}</small>` : ''}${warn ? '<br><small class="neg">⚠️ absence trop longue pour elle</small>' : ''}${info.half ? `<br><small>${info.half}</small>` : ''}</div></div>`;
+  }).join('');
+  return `
+    <h1 class="page-title">Mon planning</h1>
+    <section class="card">
+      <h2>🔗 Calendrier congés</h2>
+      <p class="small">Le cycle matin / après-midi est calculé comme dans votre appli Calendrier congés. Pour ajouter vos <b>congés</b> et <b>fériés chômés</b> :</p>
+      <p class="small">1. Dans <b>Calendrier congés</b>, touchez <b>Exporter</b> et enregistrez le fichier.<br>2. Ici, touchez <b>Importer</b> et choisissez ce fichier.<br>3. Recommencez quand vous posez de nouveaux congés.</p>
+      <label class="btn block">📥 Importer depuis Calendrier congés<input type="file" accept="application/json,.json" data-action="import-cal" hidden></label>
+      <p class="small muted">${wd.importedAt ? `Dernier import : ${new Date(wd.importedAt).toLocaleDateString('fr-FR')} · ${nLeaves} jour${nLeaves > 1 ? 's' : ''} de congé à venir` : 'Aucun import pour l\'instant.'}</p>
+    </section>
+    <section class="card"><h2>14 prochains jours</h2><div class="pl-list">${days}</div>
+      <p class="small muted">🎓 = heures conseillées pour les séances d'éducation, dans vos moments libres. Seule, elle ne doit pas dépasser ${fmtDur(maxAlone(week))} à son âge.</p></section>
+    <form class="form card" data-form="work">
+      <h2>Mes horaires</h2>
+      <label class="check"><input type="checkbox" name="linked" ${w.linked ? 'checked' : ''}> <span>Caler l'éducation sur mon planning</span></label>
+      <div class="two"><label>Départ (poste du matin) <input type="time" name="amLeave" value="${w.amLeave}"></label>
+      <label>Disponible dès <input type="time" name="amFree" value="${w.amFree}"></label></div>
+      <div class="two"><label>Libre jusqu'à (poste d'après-midi) <input type="time" name="pmFree" value="${w.pmFree}"></label>
+      <label>Retour à la maison <input type="time" name="pmBack" value="${w.pmBack}"></label></div>
+      <div class="two"><label>Lever <input type="time" name="wake" value="${w.wake}"></label>
+      <label>Coucher <input type="time" name="bed" value="${w.bed}"></label></div>
+      <label class="check"><input type="checkbox" name="sitter" ${w.sitter ? 'checked' : ''}> <span>Quelqu'un s'occupe d'elle pendant mon travail</span></label>
+      <button class="btn">Enregistrer</button>
+    </form>`;
 };
 
 views.programme = () => {
@@ -337,6 +510,8 @@ views.plus = () => {
       <p>• détresse quand elle est seule ;</p>
       <p>• stress plusieurs jours de suite ;</p>
       <p>• morsures qui ne diminuent pas après 5 mois.</p></section>
+    <a class="card plan-card" href="#planning"><span class="plan-kind">🗓️</span><span class="grow"><b>Mon planning</b><br><small class="muted">Lien avec Calendrier congés, horaires, heures des séances</small></span><span class="muted">›</span></a>
+    <a class="card plan-card" href="#arrivee"><span class="plan-kind">🏡</span><span class="grow"><b>Guide de l'arrivée</b><br><small class="muted">Préparation, jour J heure par heure, première semaine</small></span><span class="muted">›</span></a>
     <h2 class="sub-title">Réglages</h2>
     <form class="form card" data-form="settings">
       <label>Nom <input name="name" value="${esc(p.name)}" required></label>
@@ -420,15 +595,22 @@ function openEx(id) {
 // ---------------------------------------------------------------------------
 // Navigation et événements
 // ---------------------------------------------------------------------------
-const ROUTES = ['jour', 'programme', 'bienetre', 'points', 'progres', 'plus'];
+const ROUTES = ['jour', 'programme', 'bienetre', 'points', 'progres', 'plus', 'arrivee', 'planning'];
+const TAB_OF = { arrivee: 'jour', planning: 'plus' };
 function render() {
   const r = location.hash.slice(1);
   const route = ROUTES.includes(r) ? r : 'jour';
   $('#view').innerHTML = views[route]();
-  document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === `#${route}`));
+  document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === `#${TAB_OF[route] || route}`));
 }
 function rerender() { const y = scrollY; render(); scrollTo(0, y); }
-addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+addEventListener('hashchange', () => { guideSel = null; render(); scrollTo(0, 0); });
+// Le guide et l'accueil suivent l'heure réelle : rafraîchissement régulier.
+setInterval(() => {
+  const r = location.hash.slice(1) || 'jour';
+  const busy = $('#modal').open || ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName);
+  if (!document.hidden && !busy && (r === 'arrivee' || r === 'jour')) rerender();
+}, 30000);
 $('#modal').addEventListener('close', stopTimer);
 
 function afterCheckin(now, gained) {
@@ -447,6 +629,27 @@ document.addEventListener('click', (e) => {
     case 'open': openEx(id); break;
     case 'close': $('#modal').close(); break;
     case 'welcome': state.settings.welcomed = true; save(); rerender(); break;
+    case 'arr-start':
+      if (confirm(`${state.profile.name} est arrivée à la maison ? Le guide démarre maintenant.`)) {
+        state.arrival.start = Date.now(); state.arrival.logs = [];
+        guideSel = null; replan(state, now); save(); rerender(); scrollTo(0, 0);
+        toast('Bienvenue à la maison ! 🏡 Première étape : pipi.', 4000);
+      }
+      break;
+    case 'arr-reset':
+      if (confirm('Revenir avant l\'arrivée ? Le journal du guide sera effacé.')) { state.arrival.start = null; state.arrival.logs = []; replan(state, now); save(); rerender(); }
+      break;
+    case 'arr-log': {
+      const type = el.dataset.type;
+      state.arrival.logs.push({ t: Date.now(), type });
+      if (state.arrival.logs.length > 600) state.arrival.logs = state.arrival.logs.slice(-600);
+      save(); rerender();
+      const msg = { pipi: 'Bravo ! Fête calme et friandise 🌿', caca: 'Parfait 💩👍', accident: 'Pas de punition : nettoyez au produit enzymatique et sortez-la plus souvent.', repas: 'Pipi dans 15 minutes 🌿', dodo: 'Chut… bonne sieste 😴', reveil: 'Réveil : pipi tout de suite ! 🌿', jeu: 'Après le jeu : pipi 🌿' }[type];
+      toast(msg, 3500);
+      break;
+    }
+    case 'arr-undo': state.arrival.logs.pop(); save(); rerender(); break;
+    case 'guide-day': guideSel = Number(el.dataset.day); rerender(); break;
     case 'mood': afterCheckin(now, setCheckin(state, now, { mood: el.dataset.mood })); break;
     case 'skip-rest': state.checkins[now] = { ...(state.checkins[now] || { mood: 'bien' }), skipRest: true }; replan(state, now); save(); rerender(); break;
     case 'need': {
@@ -528,6 +731,18 @@ document.addEventListener('change', (e) => {
     if (el.checked) set.add(el.dataset.sign); else set.delete(el.dataset.sign);
     afterCheckin(now, setCheckin(state, now, { mood: c.mood, stress: [...set] }));
   }
+  if (el.dataset.action === 'arr-check') {
+    state.arrival.checks[el.dataset.key] = el.checked; save(); rerender();
+  }
+  if (el.dataset.action === 'import-cal' && el.files[0]) {
+    el.files[0].text().then((t) => {
+      state.workData = importCalendar(t);
+      state.settings.work.linked = true;
+      save(); rerender();
+      toast(`Calendrier importé : ${Object.keys(state.workData.leaves).length} jours de congé`, 3500);
+    }).catch(() => toast('Ce fichier n\'est pas une sauvegarde de Calendrier congés'));
+    el.value = '';
+  }
   if (el.dataset.action === 'import' && el.files[0]) {
     el.files[0].text().then((t) => {
       const s = JSON.parse(t);
@@ -545,6 +760,16 @@ document.addEventListener('submit', (e) => {
   if (f.dataset.form === 'reward') {
     state.rewards.push({ id: Date.now().toString(36), icon: d.icon.trim() || '🎁', label: d.label.trim(), cost: Math.max(10, Number(d.cost) || 100) });
     save(); rerender(); toast('Récompense ajoutée');
+  }
+  if (f.dataset.form === 'arrival') {
+    Object.assign(state.arrival, { pickupDate: d.pickupDate, pickupTime: d.pickupTime, leaveTime: d.leaveTime });
+    save(); rerender(); toast('Arrivée enregistrée');
+  }
+  if (f.dataset.form === 'work') {
+    const w = state.settings.work;
+    for (const k of ['amLeave', 'amFree', 'pmFree', 'pmBack', 'wake', 'bed']) if (d[k]) w[k] = d[k];
+    w.linked = d.linked === 'on'; w.sitter = d.sitter === 'on';
+    save(); rerender(); toast('Horaires enregistrés');
   }
   if (f.dataset.form === 'settings') {
     const changed = d.birth !== state.profile.birth || Number(d.size) !== Number(state.settings.size) || Number(d.restDay) !== Number(state.settings.restDay);
@@ -585,17 +810,45 @@ function widgetPayload(now) {
     next: next ? `${CATS[byId(next).cat].icon} ${byId(next).title}` : '',
   };
 }
+// Notifications des 7 prochains jours : séances calées sur le planning,
+// et pendant la première semaine, les moments clés du guide de l'arrivée.
+function atMin(date, min) { const [y, m, d] = date.split('-').map(Number); return new Date(y, m - 1, d, 0, min, 0); }
+function notifications(now) {
+  const out = [];
+  const name = state.profile.name;
+  const size = Number(state.settings.size) === 3 ? 3 : 5;
+  for (let i = 0; i < 7; i++) {
+    const date = addDays(now, i);
+    const info = dayInfo(state, date);
+    if (state.settings.work.linked) {
+      const plan = i === 0 ? planFor(state, date) : null;
+      const n = plan ? plan.length : size;
+      const times = sessionTimes(info, n);
+      times.forEach((m, k) => {
+        if (plan && doneToday(state, plan[k], date)) return;
+        const ex = plan ? byId(plan[k]) : null;
+        out.push({ at: atMin(date, m), title: `🎓 ${name} : séance ${k + 1}/${n}`, body: ex ? `${CATS[ex.cat].icon} ${ex.title} (${ex.minutes} min)` : 'Une petite séance d\'éducation de 2 à 5 minutes 🐾' });
+      });
+    } else if (!(i === 0 && planFor(state, date).every((x) => doneToday(state, x, date)))) {
+      out.push({ at: atMin(date, toMin(state.settings.reminder)), title: `🎓 Éducation de ${name}`, body: 'Le programme du jour vous attend 🐾' });
+    }
+    if (guideDay(state, date) !== null) {
+      for (const x of timeline(state, date).items) if (x.notify) out.push({ at: atMin(date, x.min), title: `${x.icon} ${x.title.replace(' ⚠️ vous êtes au travail', '')}`, body: x.text.slice(0, 140) });
+    }
+  }
+  if (guideDay(state, now) !== null) {
+    const pa = pottyAdvice(state);
+    if (!pa.asleep && pa.due) out.push({ at: new Date(Math.max(pa.due, Date.now() + 60000)), title: `🌿 Sortie pipi pour ${name}`, body: 'C\'est l\'heure : coin pipi, en laisse, en silence. « Oui ! » et friandise dès qu\'elle fait.' });
+  }
+  return out;
+}
+
 function nativeSoon(delay = 1200) {
   if (!isNative) return;
   clearTimeout(nativeSoon.t);
   nativeSoon.t = setTimeout(() => {
     const now = today();
-    const plan = planFor(state, now);
-    const first = plan.find((x) => !doneToday(state, x, now));
-    scheduleDaily({
-      time: state.settings.reminder, name: state.profile.name, skipToday: !first,
-      todayHint: first ? byId(first).title : '', today: now, addDays,
-    }).catch(() => {});
+    scheduleList(notifications(now)).catch(() => {});
     updateWidget(widgetPayload(now)).catch(() => {});
   }, delay);
 }

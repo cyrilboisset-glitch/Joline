@@ -59,6 +59,8 @@ export const MODES = {
   leger: { label: 'Programme léger', text: 'Elle est fatiguée : 2 exercices doux seulement. Le sommeil fait partie de l\'apprentissage.' },
   doux: { label: 'Mode doux', text: 'Des signes de stress : pas de nouveauté aujourd\'hui, seulement des activités apaisantes et des exercices qu\'elle connaît. Si le stress dure plusieurs jours, parlez-en à votre vétérinaire.' },
   repos: { label: 'Repos', text: 'Elle n\'est pas en forme : pas d\'éducation aujourd\'hui. Repos, câlins et, si besoin, vétérinaire.' },
+  arrivee: { label: 'Jour de l\'arrivée', text: 'Premier jour à la maison : pas d\'éducation. Elle découvre, dort et mange. Suivez le guide de l\'arrivée.' },
+  installation: { label: 'Installation', text: 'Premiers jours : 3 mini-séances de 1 à 2 minutes, surtout du jeu et de la confiance.' },
   off: { label: 'Jour de repos', text: 'Jour de repos hebdomadaire : une balade de décompression, du flair et de la détente. Les apprentissages se consolident.' },
 };
 
@@ -66,11 +68,24 @@ export function checkin(state, date) {
   return state.checkins[date] || null;
 }
 
+// Jour depuis l'arrivée à la maison (0 = jour J), d'après le guide de l'arrivée.
+export function arrivalDay(state, date) {
+  const st = state.arrival?.start;
+  if (!st) return null;
+  const d = new Date(st);
+  const p = (n) => String(n).padStart(2, '0');
+  const n = diffDays(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, date);
+  return n >= 0 && n < 7 ? n : null;
+}
+
 export function modeFor(state, date) {
   const c = checkin(state, date);
   if (c?.mood === 'malade') return 'repos';
   if (c && (c.mood === 'stressee' || (c.stress || []).length >= 3)) return 'doux';
+  const ad = arrivalDay(state, date);
+  if (ad === 0) return 'arrivee';
   if (c?.mood === 'fatiguee') return 'leger';
+  if (ad !== null && ad <= 2) return 'installation';
   if (Number(state.settings.restDay) === weekday(date) && !c?.skipRest) return 'off';
   if (c?.mood === 'excitee') return 'excite';
   return 'normal';
@@ -151,6 +166,12 @@ export function makePlan(state, date, keep = []) {
   const SOOTHE = ['sniffari', 'mastication', 'massage', 'flair_avance', 'fouille', 'routine', 'tapis'];
   if (mode === 'repos') {
     add(['bienetre'], { prefer: ['massage', 'mastication'] });
+  } else if (mode === 'arrivee') {
+    add(['bienetre'], { prefer: ['mastication'] });
+  } else if (mode === 'installation') {
+    add(['bases'], { prefer: ['nom', 'regard'] });
+    add(['calme'], { prefer: ['caisse'] });
+    add(['bienetre', 'soins', 'jeux'], { prefer: ['mastication', 'pattes', 'massage'] });
   } else if (mode === 'off') {
     add(['bienetre', 'jeux'], { prefer: ['sniffari', 'fouille'] });
     add(['bienetre', 'jeux'], { prefer: ['flair_avance', 'mastication', 'massage'] });
@@ -194,7 +215,7 @@ export function swap(state, date, id) {
   const tried = (state.swapped[date] ||= []);
   tried.push(id);
   const mode = modeFor(state, date);
-  const noNew = ['doux', 'leger', 'repos'].includes(mode);
+  const noNew = ['doux', 'leger', 'repos', 'arrivee'].includes(mode);
   const next = pickFor(state, slot.cats, date, [...plan, ...tried], { noNew })
     || pickFor(state, ALL_CATS, date, [...plan, ...tried], { noNew });
   if (!next) return null;
@@ -293,7 +314,7 @@ export function dailyBonuses(state, date) {
   const plan = planFor(state, date);
   const mode = modeFor(state, date);
   if (plan.length && plan.every((id) => doneToday(state, id, date))) {
-    pts += mode === 'off' || mode === 'repos'
+    pts += ['off', 'repos', 'arrivee'].includes(mode)
       ? addPoints(state, date, 15, '🌙 Repos respecté', `rest:${date}`)
       : addPoints(state, date, 20, '✅ Programme du jour terminé', `plan:${date}`);
   }
