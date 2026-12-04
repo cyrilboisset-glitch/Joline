@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EXERCISES, CATS } from '../js/exercises.js';
+import { EXERCISES, CATS, VIDEOS } from '../js/exercises.js';
 import { planFor, logSession, prog, swap, streak, isAvailable, ageWeeks, addDays, byId } from '../js/plan.js';
 
 const fresh = (size = 5) => ({ profile: { name: 'Joline', birth: '2026-09-27' }, settings: { size }, progress: {}, plans: {}, swapped: {} });
@@ -97,4 +97,9 @@ test('un an de programme sans blocage', () => {
   }
   const mastered = EXERCISES.filter((e) => prog(s, e.id).level >= 3).length;
   assert.ok(mastered > EXERCISES.length * 0.6, `${mastered} acquis`);
+});
+
+test('chaque exercice a ses recherches vidéo', () => {
+  for (const e of EXERCISES) assert.equal(VIDEOS[e.id]?.length, 2, e.id);
+  for (const id of Object.keys(VIDEOS)) assert.ok(byId(id), id);
 });

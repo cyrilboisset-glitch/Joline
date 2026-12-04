@@ -44,7 +44,7 @@ Dossier [`education/`](education/). C'est un programme quotidien d'éducation po
   - un exercice de calme ;
   - un jeu.
   Un exercice peut être remplacé par un autre (🔄).
-- **Fiche d'exercice** : pourquoi le faire, 3 niveaux, étapes, astuces, erreurs à éviter, minuteur, clicker sonore, et note de la séance (😕 / 🙂 / 🤩).
+- **Fiche d'exercice** : pourquoi le faire, 3 niveaux, étapes, astuces, erreurs à éviter, liens vers des recherches YouTube (français et anglais), minuteur, clicker sonore, et note de la séance (😕 / 🙂 / 🤩).
 - **Progression** : 3 séances réussies, sur 3 jours différents, débloquent le niveau suivant. Au niveau 3, l'exercice est acquis et revient de temps en temps pour l'entretien.
 - **45 exercices** en 8 familles : bases, rappel (priorité chez le lévrier), marche en laisse, calme et autonomie, socialisation, manipulations, jeux, et exercices spécial lévrier (muselière, interrompre une poursuite, canne à leurre douce, retour au calme).
 - **Progrès** : jours d'affilée, calendrier des 12 dernières semaines, badges, avancement par famille.

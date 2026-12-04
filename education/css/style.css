@@ -102,3 +102,6 @@ dialog .close { position: sticky; top: 0; float: right; border: none; background
 .tabbar a span { font-size: 1.3rem; } .tabbar a.on { color: var(--accent); font-weight: 700; }
 #toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 16px; font-size: .9rem; opacity: 0; pointer-events: none; transition: .25s; z-index: 20; max-width: calc(100vw - 32px); text-align: center; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
+.videos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btn.video { background: #c4302b; font-size: .9rem; }
+.btn.video.ghost { background: var(--accent-soft); color: var(--text); }

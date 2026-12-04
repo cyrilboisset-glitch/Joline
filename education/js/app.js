@@ -1,4 +1,4 @@
-import { CATS, EXERCISES, PRINCIPLES } from './exercises.js';
+import { CATS, EXERCISES, PRINCIPLES, VIDEOS } from './exercises.js';
 import {
   today, addDays, diffDays, ageWeeks, planFor, swap, logSession, doneToday, prog, isAvailable,
   isMastered, streak, bestStreak, activeDays, byId, BADGES, LEVELS, WINS_TO_LEVEL, SLOTS,
@@ -243,6 +243,20 @@ views.reglages = () => {
     </section>`;
 };
 
+// Liens de recherche vidéo (YouTube). Dans l'appli Android, le lien s'ouvre
+// dans l'application YouTube ou le navigateur.
+function videoLinks(ex) {
+  const [fr, en] = VIDEOS[ex.id] || [`${ex.title} chiot éducation positive`, `${ex.title} puppy training`];
+  const url = (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+  const target = isNative ? '' : ' target="_blank" rel="noopener"';
+  return `<h3>Voir en vidéo</h3>
+    <div class="videos">
+      <a class="btn video" href="${url(fr)}"${target}>▶️ Vidéos en français</a>
+      <a class="btn video ghost" href="${url(en)}"${target}>▶️ En anglais</a>
+    </div>
+    <p class="small muted">Recherches YouTube : choisissez des vidéos d'éducation positive (sans punition, sans collier étrangleur).</p>`;
+}
+
 // ---------------------------------------------------------------------------
 // Fiche d'exercice
 // ---------------------------------------------------------------------------
@@ -266,6 +280,7 @@ function openEx(id) {
     ${isMastered(state, id) ? '<p class="info">🎓 Exercice acquis ! Pratiquez-le de temps en temps et dans des lieux nouveaux pour l\'entretenir.</p>' : `<p class="small muted">Objectif actuel : <b>niveau ${lvl + 1}</b> · ${p.wins}/${WINS_TO_LEVEL} séances réussies</p>`}
     <h3>Étapes</h3>
     <ol class="steps">${ex.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+    ${videoLinks(ex)}
     ${ex.tips?.length ? `<h3>Astuces</h3>${ex.tips.map((t) => `<p class="tipline">💡 ${esc(t)}</p>`).join('')}` : ''}
     ${ex.avoid?.length ? `<h3>À éviter</h3>${ex.avoid.map((t) => `<p class="tipline">🚫 ${esc(t)}</p>`).join('')}` : ''}
     ${avail ? `
