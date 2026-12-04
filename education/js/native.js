@@ -50,3 +50,10 @@ export async function scheduleDaily({ time, name, skipToday, todayHint, today, a
   }
   if (list.length) await n.schedule({ notifications: list });
 }
+
+// Envoie au widget d'écran d'accueil le résumé du jour.
+export async function updateWidget(payload) {
+  const w = plugin('EducationWidget');
+  if (!w) return;
+  await w.update({ data: JSON.stringify(payload) });
+}

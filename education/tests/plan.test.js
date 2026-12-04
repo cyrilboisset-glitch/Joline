@@ -1,9 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EXERCISES, CATS, VIDEOS } from '../js/exercises.js';
-import { planFor, logSession, prog, swap, streak, isAvailable, ageWeeks, addDays, byId } from '../js/plan.js';
+import {
+  planFor, logSession, prog, swap, streak, isAvailable, ageWeeks, addDays, byId, modeFor, setCheckin, replan,
+  toggleNeed, balance, earned, redeem, rankOf, dailyBonuses, doneToday, trainingPointsOn, DAILY_TRAINING_CAP, BADGES,
+} from '../js/plan.js';
 
-const fresh = (size = 5) => ({ profile: { name: 'Joline', birth: '2026-09-27' }, settings: { size }, progress: {}, plans: {}, swapped: {} });
+const fresh = (size = 5, restDay = -1) => ({
+  profile: { name: 'Joline', birth: '2026-09-27' }, settings: { size, restDay },
+  progress: {}, plans: {}, swapped: {}, checkins: {}, needs: {}, ledger: [],
+});
 
 test('les données des exercices sont complètes', () => {
   const ids = new Set();
@@ -102,4 +108,77 @@ test('un an de programme sans blocage', () => {
 test('chaque exercice a ses recherches vidéo', () => {
   for (const e of EXERCISES) assert.equal(VIDEOS[e.id]?.length, 2, e.id);
   for (const id of Object.keys(VIDEOS)) assert.ok(byId(id), id);
+});
+
+test('humeur : le programme s\'adapte', () => {
+  const s = fresh();
+  const d = '2026-12-04';
+  assert.equal(modeFor(s, d), 'normal');
+  assert.equal(setCheckin(s, d, { mood: 'fatiguee' }), 5);
+  assert.equal(setCheckin(s, d, { mood: 'fatiguee' }), 0); // bonus une seule fois par jour
+  replan(s, d);
+  assert.equal(modeFor(s, d), 'leger');
+  assert.ok(planFor(s, d).length <= 2);
+  setCheckin(s, d, { mood: 'bien', stress: ['baille', 'truffe', 'tremble'] });
+  replan(s, d);
+  assert.equal(modeFor(s, d), 'doux');
+  for (const id of planFor(s, d)) assert.ok(byId(id).cat === 'bienetre' || byId(id).cat === 'calme' || prog(s, id).logs.length, `nouveauté ${id} en mode doux`);
+  setCheckin(s, d, { mood: 'malade', stress: [] });
+  replan(s, d);
+  assert.equal(modeFor(s, d), 'repos');
+});
+
+test('jour de repos hebdomadaire', () => {
+  const s = fresh(5, 0);
+  assert.equal(modeFor(s, '2026-12-06'), 'off'); // dimanche
+  assert.equal(modeFor(s, '2026-12-07'), 'normal');
+  assert.ok(planFor(s, '2026-12-06').length <= 2);
+  s.checkins['2026-12-06'] = { mood: 'bien', skipRest: true };
+  assert.equal(modeFor(s, '2026-12-06'), 'normal');
+});
+
+test('points : effort récompensé et plafond quotidien', () => {
+  const s = fresh();
+  const d = '2026-12-04';
+  assert.equal(logSession(s, 'nom', d, 1).points, 4);
+  assert.equal(logSession(s, 'assis', d, 3).points, 10);
+  for (let i = 0; i < 10; i++) logSession(s, 'assis', d, 3);
+  assert.equal(trainingPointsOn(s, d), DAILY_TRAINING_CAP);
+  assert.ok(logSession(s, 'nom', d, 3).capped);
+  assert.equal(toggleNeed(s, d, 'flair'), 3);
+  assert.equal(toggleNeed(s, d, 'flair'), 0);
+  assert.equal(toggleNeed(s, d, 'flair'), 0); // pas de points en recochant
+});
+
+test('bonus de programme terminé et boutique', () => {
+  const s = fresh();
+  const d = '2026-12-04';
+  for (const id of planFor(s, d)) logSession(s, id, d, 3);
+  assert.ok(planFor(s, d).every((id) => doneToday(s, id, d)));
+  assert.equal(dailyBonuses(s, d), 20);
+  assert.equal(dailyBonuses(s, d), 0);
+  const before = balance(s);
+  assert.ok(!redeem(s, d, { icon: '🧸', label: 'Jouet', cost: before + 1 }));
+  assert.ok(redeem(s, d, { icon: '🦴', label: 'Os', cost: 30 }));
+  assert.equal(balance(s), before - 30);
+  assert.equal(earned(s), before); // le rang ne baisse pas en dépensant
+  assert.equal(rankOf(0).label, 'Chiot curieux');
+  assert.equal(rankOf(600).icon, '📘');
+  assert.ok(BADGES.find((b) => b.label === 'Première récompense').test(s));
+});
+
+test('un an avec humeurs et repos sans blocage', () => {
+  const s = fresh(5, 0);
+  let d = '2026-11-29';
+  const moods = ['bien', 'bien', 'excitee', 'bien', 'fatiguee', 'bien', 'stressee', 'bien', 'malade'];
+  for (let i = 0; i < 365; i++) {
+    setCheckin(s, d, { mood: moods[i % moods.length] });
+    replan(s, d);
+    for (const id of planFor(s, d)) logSession(s, id, d, i % 4 === 0 ? 2 : 3);
+    dailyBonuses(s, d);
+    d = addDays(d, 1);
+  }
+  const mastered = EXERCISES.filter((e) => prog(s, e.id).level >= 3).length;
+  assert.ok(mastered > EXERCISES.length * 0.4, `${mastered} acquis`);
+  assert.ok(balance(s) > 0);
 });

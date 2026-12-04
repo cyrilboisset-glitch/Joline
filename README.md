@@ -35,20 +35,32 @@ Tous les rappels pour ne rien oublier : vaccins, vermifuges, puces et tiques, re
 
 ## Deuxième application : Joline Éducation 🎓
 
-Dossier [`education/`](education/). C'est un programme quotidien d'éducation positive adapté à l'âge de Joline et à ses progrès.
+Dossier [`education/`](education/). C'est un programme quotidien d'**éducation et de dressage** en renforcement positif, adapté à l'âge de Joline, à ses progrès **et à son état du jour**.
 
-- **Aujourd'hui** : 5 exercices par jour (ou 3), chacun de 2 à 5 minutes, répartis en 5 familles :
-  - un exercice principal (bases ou laisse) ;
-  - un exercice de rappel ;
-  - une découverte (socialisation ou manipulations) ;
-  - un exercice de calme ;
-  - un jeu.
+- **Aujourd'hui** : bilan d'humeur, puis 5 exercices (ou 3) répartis en 5 familles :
+  - focus (bases ou laisse) ;
+  - rappel ;
+  - découverte (socialisation ou soins) ;
+  - calme ou bien-être ;
+  - dressage (obéissance, tours, sport, jeux ou spécial lévrier).
   Un exercice peut être remplacé par un autre (🔄).
-- **Fiche d'exercice** : pourquoi le faire, 3 niveaux, étapes, astuces, erreurs à éviter, liens vers des recherches YouTube (français et anglais), minuteur, clicker sonore, et note de la séance (😕 / 🙂 / 🤩).
-- **Progression** : 3 séances réussies, sur 3 jours différents, débloquent le niveau suivant. Au niveau 3, l'exercice est acquis et revient de temps en temps pour l'entretien.
-- **45 exercices** en 8 familles : bases, rappel (priorité chez le lévrier), marche en laisse, calme et autonomie, socialisation, manipulations, jeux, et exercices spécial lévrier (muselière, interrompre une poursuite, canne à leurre douce, retour au calme).
-- **Progrès** : jours d'affilée, calendrier des 12 dernières semaines, badges, avancement par famille.
-- **Android** : rappel quotidien à l'heure choisie (`Joline-Education.apk`).
+- **Bien-être (santé mentale)** :
+  - humeur du jour et signes de stress. Le programme s'adapte : *fatiguée*, programme léger ; *stressée*, mode doux sans nouveauté ; *malade*, repos ; *très excitée*, on commence par le calme ;
+  - un jour de repos par semaine ;
+  - besoins quotidiens (flair, mastication, sommeil, jeu, contacts) ;
+  - courbe des 14 derniers jours, alertes sur les périodes de peur, guide du langage corporel ;
+  - garde-fous : nombre maximal de séances par jour ; arrêt pour la journée après 3 séances difficiles.
+- **Points et récompenses** :
+  - points pour les séances (l'effort compte aussi), les niveaux, les acquis, le programme terminé, le repos respecté, le bien-être et les séries ;
+  - plafond quotidien des points d'entraînement, pour ne jamais pousser au surentraînement ;
+  - 7 rangs, de « Chiot curieux » à « Légende des lévriers » ;
+  - boutique de récompenses modifiable (jouet, balade, copain chien…).
+- **69 exercices en 12 familles** : bases, rappel, laisse, calme, socialisation, soins, jeux, spécial lévrier, obéissance (au pied, stop, rester hors de vue, apport…), tours (patte, slalom, salut, ranger ses jouets…), sport adapté à la croissance (proprioception, cavaletti, initiation à l'agility et au coursing) et bien-être (menton posé, massage, balade-flair, routine du soir).
+- **Fiche d'exercice** : 3 niveaux, étapes, astuces, erreurs à éviter, vidéos YouTube, minuteur, clicker sonore, note de la séance.
+- **Progrès** : séries, calendrier des 12 dernières semaines, 14 badges, avancement par famille.
+- **Android** (`Joline-Education.apk`) :
+  - rappel quotidien ;
+  - **widget vert** : programme du jour, série, points, rang et prochain exercice.
 
 ## Application Android (APK)
 

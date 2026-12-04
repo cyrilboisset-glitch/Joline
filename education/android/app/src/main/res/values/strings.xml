@@ -4,4 +4,7 @@
     <string name="title_activity_main">Joline Éducation</string>
     <string name="package_name">app.joline.education</string>
     <string name="custom_url_scheme">app.joline.education</string>
+    <string name="widget_label">Joline Éducation</string>
+    <string name="widget_description">Le programme d\'éducation du jour, la série et les points</string>
+    <string name="widget_open">Touchez pour ouvrir le programme 🎓</string>
 </resources>
