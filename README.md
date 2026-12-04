@@ -33,11 +33,30 @@ Tous les rappels pour ne rien oublier : vaccins, vermifuges, puces et tiques, re
   - notifications locales à l'ouverture de l'appli.
 - **Sauvegarde** : export et import d'un fichier JSON. Les données restent sur le téléphone.
 
+## Deuxième application : Joline Éducation 🎓
+
+Dossier [`education/`](education/). C'est un programme quotidien d'éducation positive adapté à l'âge de Joline et à ses progrès.
+
+- **Aujourd'hui** : 5 exercices par jour (ou 3), chacun de 2 à 5 minutes, répartis en 5 familles :
+  - un exercice principal (bases ou laisse) ;
+  - un exercice de rappel ;
+  - une découverte (socialisation ou manipulations) ;
+  - un exercice de calme ;
+  - un jeu.
+  Un exercice peut être remplacé par un autre (🔄).
+- **Fiche d'exercice** : pourquoi le faire, 3 niveaux, étapes, astuces, erreurs à éviter, minuteur, clicker sonore, et note de la séance (😕 / 🙂 / 🤩).
+- **Progression** : 3 séances réussies, sur 3 jours différents, débloquent le niveau suivant. Au niveau 3, l'exercice est acquis et revient de temps en temps pour l'entretien.
+- **45 exercices** en 8 familles : bases, rappel (priorité chez le lévrier), marche en laisse, calme et autonomie, socialisation, manipulations, jeux, et exercices spécial lévrier (muselière, interrompre une poursuite, canne à leurre douce, retour au calme).
+- **Progrès** : jours d'affilée, calendrier des 12 dernières semaines, badges, avancement par famille.
+- **Android** : rappel quotidien à l'heure choisie (`Joline-Education.apk`).
+
 ## Application Android (APK)
 
 À chaque modification de `main`, GitHub Actions construit l'APK et le publie dans les **Releases** du dépôt.
 
-- Lien direct vers la dernière version : `https://github.com/cyrilboisset-glitch/Joline/releases/latest/download/Joline.apk`
+- Liens directs vers la dernière version :
+  - `https://github.com/cyrilboisset-glitch/Joline/releases/latest/download/Joline.apk`
+  - `https://github.com/cyrilboisset-glitch/Joline/releases/latest/download/Joline-Education.apk`
 - Sur le téléphone : télécharger le fichier, l'ouvrir, puis autoriser « Installer des applis inconnues » pour le navigateur si Android le demande.
 - Dans l'APK, les notifications sont programmées à J-7, J-1 et le jour J à 9 h, **même appli fermée**.
 

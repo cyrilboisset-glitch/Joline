@@ -1,0 +1,14 @@
+{
+  "appId": "app.joline.education",
+  "appName": "Joline Éducation",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#f5f8f4"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_paw",
+      "iconColor": "#2f7d6d"
+    }
+  }
+}
