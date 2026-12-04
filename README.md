@@ -60,7 +60,8 @@ Dossier [`education/`](education/). C'est un programme quotidien d'**éducation 
   - vos congés et fériés chômés arrivent en important le fichier « Exporter » du Calendrier ;
   - les séances sont placées dans vos moments libres : après 13 h 30 en poste du matin, avant 11 h en poste d'après-midi, toute la journée en repos ou en congé ;
   - une notification par séance ;
-  - alerte quand une absence est trop longue pour son âge.
+  - relais avec votre compagne, qui travaille le week-end et garde Joline en semaine pendant vos postes ; les jours de présence se règlent dans le planning ;
+  - alerte quand une absence est trop longue pour son âge et que personne n'est là.
 - **Guide de l'arrivée** :
   - avant le jour J : listes à cocher (maison, à emporter, documents à recevoir de l'éleveur), questions à poser, conseils pour le trajet ;
   - bouton « On est arrivés ! Débuter » : le guide suit ensuite l'heure réelle, étape par étape ;

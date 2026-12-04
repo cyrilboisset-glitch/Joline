@@ -106,7 +106,7 @@ export function timeline(state, date) {
   const push = (min, icon, title, text, extra = {}) => items.push({ min, icon, title, text, ...extra });
   const away = info.away;
   const during = (m) => away && m >= away[0] && m < away[1];
-  const who = (m) => (during(m) ? (info.sitter ? ' (la personne qui la garde)' : ' ⚠️ vous êtes au travail') : '');
+  const who = (m) => (during(m) ? (info.carer ? ` (${info.carer})` : ' ⚠️ vous êtes au travail') : '');
   const startMin = n === 0 && a.start ? minOfDay(a.start) : null;
 
   if (n === 0 && startMin !== null) {
@@ -119,9 +119,12 @@ export function timeline(state, date) {
     if (startMin !== null && m < startMin + 60) continue;
     if (startMin !== null && m < startMin + 120 && n === 0) continue;
     push(m, '🍽️', `Repas${who(m)}`, 'Ration du jour divisée en 4 repas. Gamelle retirée après 15 minutes. 10 à 15 minutes après : pipi.', { notify: true });
-    push(m + 15, '🌿', 'Pipi après le repas', 'Le repas stimule l\'intestin : sortie au coin pipi.');
+    push(m + 15, '🌿', `Pipi après le repas${who(m + 15)}`, 'Le repas stimule l\'intestin : sortie au coin pipi.');
   }
-  if (away && !info.sitter) {
+  if (away && info.covered) {
+    push(away[0] - 15, '🤝', `Relais avec ${info.carer}`, 'Avant de partir : dites-lui à quelle heure était le dernier pipi, le dernier repas et la dernière sieste (le journal du guide les affiche). Mêmes mots, mêmes règles : « Oui ! », « Pipi », pas de punition.', { notify: true });
+    push(away[1], '🏠', 'Retour : calme', `Entrez calmement. Faites le point avec ${info.carer} : pipis, accidents, siestes, ce qui l'a inquiétée. Pas d'excitation au retour : on attend qu'elle soit calme pour la saluer.`);
+  } else if (away) {
     push(away[0] - 30, '🌿', 'Pipi et dépense avant de partir', 'Sortie, puis 10 minutes de jeu et de flair pour qu\'elle soit fatiguée. Laissez-la dans son parc avec de l\'eau, un objet à mâcher et un coin pipi (tapis) au fond.', { notify: true });
     push(away[1], '🏠', 'Retour : calme', 'Entrez calmement, sortez-la tout de suite au coin pipi, puis seulement les retrouvailles.');
   }

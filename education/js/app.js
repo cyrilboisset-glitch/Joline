@@ -7,7 +7,7 @@ import {
   DEFAULT_REWARDS, dailyBonuses,
 } from './plan.js';
 import { isNative, shareFile, scheduleList, notificationStatus, requestNotifications, updateWidget } from './native.js';
-import { DEFAULT_WORK, dayInfo, sessionTimes, aloneWarning, importCalendar, fmtH, fmtDur, toMin, maxAlone } from './work.js';
+import { DEFAULT_WORK, WEEKDAYS, dayInfo, sessionTimes, aloneWarning, importCalendar, fmtH, fmtDur, toMin, maxAlone } from './work.js';
 import {
   DEFAULT_ARRIVAL, PREP, BRING, DOCS, ASK, arrivalState, guideDay, timeline, pottyAdvice, todayStats, LOG_TYPES, minOfDay, startDate,
 } from './arrival.js';
@@ -125,7 +125,7 @@ function pointsChip() {
 const KIND_ICON = { matin: '🌅', aprem: '🌇', repos: '🏡', conge: '🏖️', ferie: '🎉' };
 function freeText(info) {
   const f = info.free.map(([a, b]) => `${fmtH(a)}–${fmtH(b)}`).join(' et ');
-  return `Libre ${f}${info.away ? ` · absent ${fmtDur(info.away[1] - info.away[0])}` : ''}${info.note ? ` · 📝 ${esc(info.note)}` : ''}`;
+  return `Libre ${f}${info.away ? ` · absent ${fmtDur(info.away[1] - info.away[0])}${info.carer ? ` · 🤝 avec ${esc(info.carer)}` : ''}` : ''}${info.note ? ` · 📝 ${esc(info.note)}` : ''}`;
 }
 function nowMin() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
 function countdown(ms) {
@@ -334,7 +334,12 @@ views.planning = () => {
       <label>Retour à la maison <input type="time" name="pmBack" value="${w.pmBack}"></label></div>
       <div class="two"><label>Lever <input type="time" name="wake" value="${w.wake}"></label>
       <label>Coucher <input type="time" name="bed" value="${w.bed}"></label></div>
-      <label class="check"><input type="checkbox" name="sitter" ${w.sitter ? 'checked' : ''}> <span>Quelqu'un s'occupe d'elle pendant mon travail</span></label>
+      <h2>Quand je travaille</h2>
+      <label class="check"><input type="checkbox" name="partner" ${w.partner ? 'checked' : ''}> <span>Ma compagne est à la maison (elle travaille le week-end)</span></label>
+      <label>Prénom ou nom affiché <input name="partnerName" value="${esc(w.partnerName)}"></label>
+      <p class="small muted">Jours où elle est à la maison :</p>
+      <div class="days">${[1, 2, 3, 4, 5, 6, 0].map((i) => `<label class="${(w.partnerDays || []).map(Number).includes(i) ? 'on' : ''}"><input type="checkbox" name="pd${i}" ${(w.partnerDays || []).map(Number).includes(i) ? 'checked' : ''}> ${WEEKDAYS[i].slice(0, 3)}</label>`).join('')}</div>
+      <label class="check"><input type="checkbox" name="sitter" ${w.sitter ? 'checked' : ''}> <span>Les autres jours aussi, quelqu'un s'occupe d'elle</span></label>
       <button class="btn">Enregistrer</button>
     </form>`;
 };
@@ -768,7 +773,9 @@ document.addEventListener('submit', (e) => {
   if (f.dataset.form === 'work') {
     const w = state.settings.work;
     for (const k of ['amLeave', 'amFree', 'pmFree', 'pmBack', 'wake', 'bed']) if (d[k]) w[k] = d[k];
-    w.linked = d.linked === 'on'; w.sitter = d.sitter === 'on';
+    w.linked = d.linked === 'on'; w.sitter = d.sitter === 'on'; w.partner = d.partner === 'on';
+    w.partnerName = (d.partnerName || '').trim() || 'ma compagne';
+    w.partnerDays = [0, 1, 2, 3, 4, 5, 6].filter((i) => d[`pd${i}`] === 'on');
     save(); rerender(); toast('Horaires enregistrés');
   }
   if (f.dataset.form === 'settings') {

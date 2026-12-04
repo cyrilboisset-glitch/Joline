@@ -16,8 +16,12 @@ export const DEFAULT_WORK = {
   pmBack: '21:30', // retour du poste d'après-midi
   wake: '07:00',
   bed: '22:30',
-  sitter: false, // quelqu'un s'occupe d'elle pendant le travail
+  sitter: false, // quelqu'un d'autre s'occupe d'elle pendant le travail
+  partner: true, // ma compagne est à la maison ces jours-là (elle travaille le week-end)
+  partnerName: 'ma compagne',
+  partnerDays: [1, 2, 3, 4, 5], // 0 = dimanche … 6 = samedi
 };
+export const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 
 export const toMin = (hhmm) => { const [h, m] = String(hhmm || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
 export const hhmm = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(Math.round(min % 60)).padStart(2, '0')}`;
@@ -73,7 +77,10 @@ export function dayInfo(state, date) {
   }
   const half = leave && leave.q < 1 && shift !== 'OFF' ? 'Demi-journée de congé : ajustez les horaires si besoin.' : '';
   const note = cal.notes?.[date] || '';
-  return { date, kind, label, shift, free, away, wake, bed, half, note, sitter: !!w.sitter };
+  const wd = new Date(parse(date)).getUTCDay();
+  const partnerHome = !!w.partner && (w.partnerDays || []).map(Number).includes(wd);
+  const carer = partnerHome ? (w.partnerName || 'ma compagne') : w.sitter ? 'la personne qui la garde' : '';
+  return { date, kind, label, shift, free, away, wake, bed, half, note, sitter: !!w.sitter, partnerHome, carer, covered: !!carer };
 }
 
 // Heures conseillées pour n séances, réparties dans les créneaux libres.
@@ -98,7 +105,7 @@ export function maxAlone(week) {
 }
 
 export function aloneWarning(state, info) {
-  if (!info.away || info.sitter) return '';
+  if (!info.away || info.covered) return '';
   const week = ageWeeks(state.profile.birth, info.date);
   const dur = info.away[1] - info.away[0];
   const max = maxAlone(week);

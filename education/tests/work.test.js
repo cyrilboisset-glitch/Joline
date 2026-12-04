@@ -29,7 +29,13 @@ test('créneaux libres et heures des séances', () => {
   assert.equal(am.kind, 'matin');
   for (const m of sessionTimes(am, 5)) assert.ok(m >= toMin('13:30'));
   assert.equal(new Set(sessionTimes(am, 5)).size, 5);
-  assert.ok(aloneWarning(s, pm)); // 10 h 30 d'absence à 10 semaines
+  assert.equal(aloneWarning(s, pm), ''); // sa compagne est là en semaine
+  assert.equal(pm.carer, 'ma compagne');
+  s.settings.work.partner = false;
+  assert.ok(aloneWarning(s, dayInfo(s, '2026-12-07'))); // 10 h 30 seule à 10 semaines : trop long
+  s.settings.work.partnerDays = [6, 0];
+  s.settings.work.partner = true;
+  assert.ok(aloneWarning(s, dayInfo(s, '2026-12-07')));
   s.settings.work.sitter = true;
   assert.equal(aloneWarning(s, dayInfo(s, '2026-12-07')), '');
 });
@@ -63,8 +69,11 @@ test('guide de l\'arrivée heure par heure', () => {
   assert.equal(planFor(s, '2026-12-07').length, 3);
   assert.equal(modeFor(s, '2026-12-10'), 'normal');
   const j2 = timeline(s, '2026-12-07');
-  assert.ok(j2.warn);
-  assert.ok(j2.items.some((x) => x.title.includes('travail')));
+  assert.equal(j2.warn, '');
+  assert.ok(j2.items.some((x) => x.title.includes('Relais')));
+  assert.ok(j2.items.some((x) => x.title.includes('(ma compagne)')));
+  s.settings.work.partner = false;
+  assert.ok(timeline(s, '2026-12-07').warn);
 });
 
 test('prochaine sortie pipi', () => {
