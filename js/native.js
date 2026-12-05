@@ -24,7 +24,7 @@ export async function shareFile(name, content) {
 function hashId(s) {
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
-  return Math.abs(h) % 2000000000 + 1;
+  return Math.abs(h) % 2000000000 + 10000; // 1000-1999 : partie Éducation
 }
 
 function at9(date) {
@@ -52,10 +52,8 @@ export async function scheduleAll(items, name, now, { addDays, frDate, relLabel,
   const { LocalNotifications } = plugins();
   if (!LocalNotifications) return;
   if ((await notificationStatus()) !== 'granted') return;
-  const pending = await LocalNotifications.getPending();
-  if (pending.notifications.length) {
-    await LocalNotifications.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
-  }
+  const pending = (await LocalNotifications.getPending()).notifications.filter((n) => n.id < 1000 || n.id >= 2000);
+  if (pending.length) await LocalNotifications.cancel({ notifications: pending.map((n) => ({ id: n.id })) });
   const nowTs = Date.now();
   const horizon = addDays(now, 120);
   const list = [];

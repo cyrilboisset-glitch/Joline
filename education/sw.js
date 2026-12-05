@@ -1,6 +1,6 @@
 // Service worker : fonctionnement hors ligne.
-const CACHE = 'joline-education-v5';
-const ASSETS = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/plan.js', 'js/exercises.js', 'js/native.js', 'js/work.js', 'js/arrival.js',
+const CACHE = 'joline-education-v6';
+const ASSETS = ['./', 'index.html', '../js/sync.js', 'css/style.css', 'js/app.js', 'js/plan.js', 'js/exercises.js', 'js/native.js', 'js/work.js', 'js/arrival.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys()

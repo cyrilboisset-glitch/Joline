@@ -21,9 +21,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            education/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - uses: actions/setup-java@v4
         with:
@@ -55,26 +53,10 @@ jobs:
           ./gradlew assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk ../Joline.apk
 
-      - name: Application Éducation (tests et APK)
-        working-directory: education
-        env:
-          VERSION_CODE: ${{ github.run_number }}
-        run: |
-          npm ci
-          npm test
-          npm run build:web
-          npx cap sync android
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
-          cp app/build/outputs/apk/release/app-release.apk ../../Joline-Education.apk
-
       - uses: actions/upload-artifact@v4
         with:
           name: Joline-apk
-          path: |
-            Joline.apk
-            Joline-Education.apk
+          path: Joline.apk
 
       - name: Publication (page Releases)
         uses: softprops/action-gh-release@v2
@@ -82,14 +64,9 @@ jobs:
           tag_name: v1.0.${{ github.run_number }}
           name: Joline 1.0.${{ github.run_number }}
           make_latest: true
-          files: |
-            Joline.apk
-            Joline-Education.apk
+          files: Joline.apk
           body: |
-            Deux applications à télécharger ci-dessous et ouvrir sur le téléphone Android :
-            - **Joline.apk** : santé, rappels et widget ;
-            - **Joline-Education.apk** : programme d'éducation quotidien.
+            Une seule application : **Joline.apk**, santé et éducation réunies, avec le partage entre téléphones.
 
-            Liens permanents vers la dernière version :
-            - https://github.com/${{ github.repository }}/releases/latest/download/Joline.apk
-            - https://github.com/${{ github.repository }}/releases/latest/download/Joline-Education.apk
+            Lien permanent vers la dernière version :
+            https://github.com/${{ github.repository }}/releases/latest/download/Joline.apk

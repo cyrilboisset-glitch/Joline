@@ -6,4 +6,7 @@
     <string name="custom_url_scheme">app.joline.chiot</string>
     <string name="widget_label">Joline</string>
     <string name="widget_description">L\'âge de Joline et ses prochains rappels</string>
+    <string name="edu_widget_label">Joline Éducation</string>
+    <string name="edu_widget_description">Le programme d\'éducation du jour, la série et les points</string>
+    <string name="edu_widget_open">Touchez pour ouvrir le programme 🎓</string>
 </resources>

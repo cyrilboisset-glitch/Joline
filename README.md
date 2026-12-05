@@ -33,7 +33,18 @@ Tous les rappels pour ne rien oublier : vaccins, vermifuges, puces et tiques, re
   - notifications locales à l'ouverture de l'appli.
 - **Sauvegarde** : export et import d'un fichier JSON. Les données restent sur le téléphone.
 
-## Deuxième application : Joline Éducation 🎓
+## Une seule appli : Santé + Éducation, partagée entre deux téléphones 📱
+
+L'APK `Joline.apk` réunit la partie **Santé** (racine du dépôt) et la partie **Éducation** (`education/`). Le bouton en haut à droite passe de l'une à l'autre. Les deux widgets sont fournis.
+
+**Partage en direct** entre votre téléphone et celui de votre compagne (*Réglages* ou *Plus › Partage entre vos téléphones*) :
+- une base Firebase Realtime Database gratuite sert de relais ;
+- chaque donnée est datée, et la modification la plus récente gagne ;
+- les listes (journal, pesées, séances, pipis, points) sont fusionnées : rien n'est perdu si les deux téléphones notent en même temps ;
+- hors ligne, tout reste sur le téléphone et part au retour du réseau ;
+- le code de partage (JOLINE1:…) donne accès aux données : ne le transmettez qu'à votre compagne.
+
+## Partie Éducation 🎓
 
 Dossier [`education/`](education/). C'est un programme quotidien d'**éducation et de dressage** en renforcement positif, adapté à l'âge de Joline, à ses progrès **et à son état du jour**.
 

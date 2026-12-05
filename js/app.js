@@ -5,6 +5,7 @@ import {
   today, addDays, diffDays, ageDays, ageLabel, frDate, frDateLong, relLabel, buildItems, projectAll,
 } from './schedule.js';
 import { isNative, shareFile, scheduleAll, notificationStatus, requestNotifications, updateWidget } from './native.js';
+import { createSync, syncPanel, bindSyncUI, syncConfig, statusText } from './sync.js';
 
 // ---------------------------------------------------------------------------
 // État (stocké sur l'appareil, dans le navigateur)
@@ -12,7 +13,7 @@ import { isNative, shareFile, scheduleAll, notificationStatus, requestNotificati
 const KEY = 'joline-state-v1';
 const defaults = () => ({
   profile: {
-    name: 'Joline', birth: '2026-09-27', arrival: '2026-11-29', breed: 'Whippet', sex: 'Femelle',
+    name: 'Joline', birth: '2026-09-27', arrival: '2026-12-06', breed: 'Whippet', sex: 'Femelle',
     color: '', chip: '', lof: '', photo: '',
     tiques: true, sud: false, pension: false, voyages: false,
     vermiMonths: 3, antiparasitDays: 30, rageYears: 1, piroMonths: 12,
@@ -50,6 +51,7 @@ function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
     scheduleNativeSoon();
+    sync?.push();
   } catch {
     toast("Impossible d'enregistrer sur cet appareil (mémoire pleine ou navigation privée).");
   }
@@ -382,6 +384,7 @@ views.reglages = () => {
   const notif = isNative ? (nativeNotif || 'prompt') : 'Notification' in window ? Notification.permission : 'unsupported';
   return `
     <h1 class="page-title">Réglages</h1>
+    ${syncPanel(sync.status)}
     <form data-form="profile" class="form">
       <section class="card">
         <h2>🐕 Profil</h2>
@@ -660,6 +663,31 @@ function rerender() {
 
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 
+// ---------------------------------------------------------------------------
+// Partage entre téléphones
+// ---------------------------------------------------------------------------
+let pendingRender = false;
+const typing = () => ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName) && $('#view').contains(document.activeElement);
+var sync = createSync({
+  app: 'sante',
+  getState: () => state,
+  applyState: (s) => {
+    localStorage.setItem(KEY, JSON.stringify(s));
+    state = load();
+    if (typing()) pendingRender = true; else rerender();
+    scheduleNativeSoon();
+  },
+  onStatus: (st) => {
+    document.querySelectorAll('.sync-status').forEach((x) => { x.innerHTML = statusText(st); });
+    document.querySelectorAll('.sync-dot').forEach((x) => { x.dataset.state = syncConfig() ? st.state : 'off'; });
+  },
+  sets: ['weights', 'heats', 'visits', 'journal', 'custom', 'history.*'],
+  exclude: ['notified', 'settings'],
+});
+document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender && !typing()) { pendingRender = false; rerender(); } }, 50));
+bindSyncUI({ toast, onChange: () => { sync.start(); rerender(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && syncConfig() && sync.status.state !== 'ok') sync.start(); });
+
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');
   if (!el || el.tagName === 'INPUT') return;
@@ -845,3 +873,4 @@ document.addEventListener('visibilitychange', () => {
   rerender();
   if (isNative) scheduleNativeSoon(0); else checkNotifications();
 });
+sync.start();

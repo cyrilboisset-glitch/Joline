@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="edu_widget_bg_start">#246356</color>
+    <color name="edu_widget_bg_end">#4FA58F</color>
+    <color name="edu_widget_on_bg">#FFFFFF</color>
+    <color name="edu_widget_on_bg_soft">#E6FFFFFF</color>
+    <color name="edu_widget_row">#F2F4FBF8</color>
+    <color name="edu_widget_row_text">#1F2D29</color>
+    <color name="edu_widget_row_soft">#5E6F6A</color>
+    <color name="edu_widget_chip">#33FFFFFF</color>
+    <color name="edu_widget_track">#40FFFFFF</color>
+    <color name="edu_widget_fill">#FFD166</color>
+    <color name="edu_widget_avatar_ring">#F4FBF8</color>
+    <color name="edu_widget_paw">#2F7D6D</color>
+</resources>

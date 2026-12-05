@@ -6,6 +6,7 @@ import {
   maxSessions, sessionsOn, hardOn, DAILY_TRAINING_CAP, trainingPointsOn, earned, balance, rankOf, redeem,
   DEFAULT_REWARDS, dailyBonuses,
 } from './plan.js';
+import { createSync, syncPanel, bindSyncUI, syncConfig, statusText } from '../../js/sync.js';
 import { isNative, shareFile, scheduleList, notificationStatus, requestNotifications, updateWidget } from './native.js';
 import { DEFAULT_WORK, WEEKDAYS, dayInfo, sessionTimes, aloneWarning, importCalendar, fmtH, fmtDur, toMin, maxAlone } from './work.js';
 import {
@@ -41,6 +42,7 @@ function save() {
   for (const k of Object.keys(state.swapped)) if (k < limit) delete state.swapped[k];
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { toast("Impossible d'enregistrer sur cet appareil."); }
   nativeSoon();
+  sync?.push();
 }
 
 // ---------------------------------------------------------------------------
@@ -498,6 +500,7 @@ views.plus = () => {
   const p = state.profile;
   return `
     <h1 class="page-title">Plus</h1>
+    ${syncPanel(sync.status)}
     <section class="card"><h2>🎯 Les règles d'or</h2>${PRINCIPLES.map(([t, d]) => `<details><summary>${esc(t)}</summary><p>${esc(d)}</p></details>`).join('')}</section>
     <section class="card"><h2>🍗 Récompenses et marqueur</h2>
       <p>• <b>Maison</b> : croquettes. <b>Dehors</b> : poulet cuit, fromage, en morceaux de la taille d'un petit pois. <b>Jackpot</b> : plusieurs friandises une par une.</p>
@@ -610,6 +613,30 @@ function render() {
 }
 function rerender() { const y = scrollY; render(); scrollTo(0, y); }
 addEventListener('hashchange', () => { guideSel = null; render(); scrollTo(0, 0); });
+
+// Partage entre téléphones (même réglage que la partie Santé).
+let pendingRender = false;
+const typing = () => ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName) && $('#view').contains(document.activeElement);
+var sync = createSync({
+  app: 'education',
+  getState: () => state,
+  applyState: (s) => {
+    localStorage.setItem(KEY, JSON.stringify(s));
+    state = load();
+    if (typing() || $('#modal').open) pendingRender = true; else rerender();
+    nativeSoon();
+  },
+  onStatus: (st) => {
+    document.querySelectorAll('.sync-status').forEach((x) => { x.innerHTML = statusText(st); });
+    document.querySelectorAll('.sync-dot').forEach((x) => { x.dataset.state = syncConfig() ? st.state : 'off'; });
+  },
+  sets: ['ledger', 'arrival.logs', 'progress.*.logs'],
+  exclude: ['settings.sound', 'settings.welcomed'],
+});
+const flushRender = () => setTimeout(() => { if (pendingRender && !typing() && !$('#modal').open) { pendingRender = false; rerender(); } }, 50);
+document.addEventListener('focusout', flushRender);
+$('#modal').addEventListener('close', flushRender);
+bindSyncUI({ toast, onChange: () => { sync.start(); rerender(); } });
 // Le guide et l'accueil suivent l'heure réelle : rafraîchissement régulier.
 setInterval(() => {
   const r = location.hash.slice(1) || 'jour';
@@ -870,4 +897,5 @@ if (isNative) {
 } else if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { rerender(); nativeSoon(0); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { rerender(); nativeSoon(0); if (syncConfig() && sync.status.state !== 'ok') sync.start(); } });
+sync.start();
