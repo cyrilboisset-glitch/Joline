@@ -43,3 +43,14 @@ export async function scheduleList(items) {
     .map((x, i) => ({ id: 1000 + i, title: x.title, body: x.body, schedule: { at: x.at, allowWhileIdle: true } }));
   if (list.length) await n.schedule({ notifications: list });
 }
+
+// Partage plusieurs fichiers binaires (images) : [{ name, data: 'data:image/jpeg;base64,…' }].
+export async function shareImages(files, title) {
+  const fs = plugin('Filesystem');
+  const uris = [];
+  for (const f of files) {
+    const res = await fs.writeFile({ path: f.name, data: f.data.split(',')[1], directory: 'CACHE' });
+    uris.push(res.uri);
+  }
+  await plugin('Share').share({ title, files: uris, dialogTitle: 'Partager l\'album' });
+}

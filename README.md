@@ -82,6 +82,13 @@ Dossier [`education/`](education/). C'est un programme quotidien d'**éducation 
   - notifications des moments clés ;
   - éducation allégée : aucun exercice le jour J, puis 3 mini-séances.
 - **69 exercices en 12 familles** : bases, rappel, laisse, calme, socialisation, soins, jeux, spécial lévrier, obéissance (au pied, stop, rester hors de vue, apport…), tours (patte, slalom, salut, ranger ses jouets…), sport adapté à la croissance (proprioception, cavaletti, initiation à l'agility et au coursing) et bien-être (menton posé, massage, balade-flair, routine du soir).
+- **Album photo** (*Progrès › L'album*) :
+  - import de plusieurs photos à la fois, avec la date de prise de vue lue dans la photo ;
+  - chaque photo est rangée dans une phase d'éducation (arrivée, socialisation, premiers apprentissages, rappel et balades, adolescence, tours et dressage, sport, adulte, petits bonheurs), proposée selon son âge et modifiable ;
+  - une légende, un exercice lié et une photo de couverture ;
+  - l'album se construit en chapitres façon polaroïd, avec les exercices acquis pendant chaque période ;
+  - export en **album web** (un seul fichier .html) ou en **pages images** 1080 × 1350 à partager ;
+  - photos partagées avec l'autre téléphone quand le partage est activé.
 - **Fiche d'exercice** : 3 niveaux, étapes, astuces, erreurs à éviter, vidéos YouTube, minuteur, clicker sonore, note de la séance.
 - **Progrès** : séries, calendrier des 12 dernières semaines, 14 badges, avancement par famille.
 - **Android** (`Joline-Education.apk`) :

@@ -6,7 +6,9 @@ import {
   maxSessions, sessionsOn, hardOn, DAILY_TRAINING_CAP, trainingPointsOn, earned, balance, rankOf, redeem,
   DEFAULT_REWARDS, dailyBonuses,
 } from './plan.js';
-import { createSync, syncPanel, bindSyncUI, syncConfig, statusText } from '../../js/sync.js';
+import { createSync, syncPanel, bindSyncUI, syncConfig, statusText, uploadPhoto, downloadPhoto, removePhoto } from '../../js/sync.js';
+import { PHASES, phaseById, suggestPhase, putPhoto, getPhoto, delPhoto, readPhoto, chapters, ageAt, frShort, rangeText, milestones, exportHtml, exportPages } from './album.js';
+import { shareImages } from './native.js';
 import { isNative, shareFile, scheduleList, notificationStatus, requestNotifications, updateWidget } from './native.js';
 import { DEFAULT_WORK, WEEKDAYS, dayInfo, sessionTimes, aloneWarning, importCalendar, fmtH, fmtDur, toMin, maxAlone } from './work.js';
 import {
@@ -20,7 +22,7 @@ const KEY = 'joline-education-v1';
 const defaults = () => ({
   profile: { name: 'Joline', birth: '2026-09-27' },
   settings: { size: 5, reminder: '18:00', sound: true, welcomed: false, restDay: 0, work: { ...DEFAULT_WORK } },
-  progress: {}, plans: {}, swapped: {}, checkins: {}, needs: {}, ledger: [], rewards: DEFAULT_REWARDS.map((r) => ({ ...r })),
+  progress: {}, plans: {}, swapped: {}, checkins: {}, needs: {}, ledger: [], album: [], rewards: DEFAULT_REWARDS.map((r) => ({ ...r })),
   workData: {}, arrival: { ...DEFAULT_ARRIVAL, logs: [], checks: {} },
 });
 function load() {
@@ -346,6 +348,132 @@ views.planning = () => {
     </form>`;
 };
 
+// ---------------------------------------------------------------------------
+// Album photo
+// ---------------------------------------------------------------------------
+async function hydratePhotos(root) {
+  for (const img of root.querySelectorAll('img[data-photo]')) {
+    const id = img.dataset.photo;
+    let src = await getPhoto(id).catch(() => null);
+    if (!src && syncConfig()) {
+      src = await downloadPhoto(id).catch(() => null);
+      if (src) await putPhoto(id, src).catch(() => {});
+    }
+    if (src) { img.src = src; img.classList.add('ready'); } else img.closest('.pol')?.classList.add('missing');
+  }
+}
+const photoTile = (p, i) => `<button class="pol" style="--r:${((i * 37) % 7) - 3}deg" data-action="photo-edit" data-id="${esc(p.id)}">
+  <img data-photo="${esc(p.id)}" alt="">${p.cover ? '<span class="cover-star">⭐</span>' : ''}
+  <span class="pol-cap">${esc(p.caption || '')}</span><small>${frShort(p.date)} · ${ageAt(state, p.date)}</small></button>`;
+
+views.album = () => {
+  const chs = chapters(state);
+  const n = (state.album || []).length;
+  return `
+    <h1 class="page-title">📸 L'album de ${esc(state.profile.name)}</h1>
+    <section class="card album-actions">
+      <label class="btn block">＋ Ajouter des photos<input type="file" accept="image/*" multiple data-action="photo-add" hidden></label>
+      ${n ? `<div class="two"><button class="btn ghost" data-action="album-html">✨ Album web</button><button class="btn ghost" data-action="album-pages">🖼️ Pages à partager</button></div>
+      <p class="small muted">« Album web » : un seul fichier à ouvrir sur n'importe quel téléphone ou ordinateur. « Pages » : une image par page, idéale pour WhatsApp ou Instagram.</p>` : ''}
+    </section>
+    ${n ? '' : `<section class="card album-empty"><p class="big">📷</p><p>Ajoutez des photos de ${esc(state.profile.name)} : l'appli les range en chapitres selon sa phase d'éducation (arrivée, socialisation, premiers apprentissages, balades, adolescence, dressage…).</p><p class="small muted">La date de prise de vue est lue dans la photo. Touchez une photo pour changer sa phase, ajouter une légende ou la relier à un exercice.</p></section>`}
+    ${chs.map((ch) => {
+      const ms = milestones(state, ch, byId);
+      return `<section class="chapter" style="--a:${ch.phase.color[0]};--b:${ch.phase.color[1]};--ink:${ch.phase.ink}">
+        <header><span class="ch-ic">${ch.phase.icon}</span><h2>${esc(ch.phase.label)}</h2><p>${esc(rangeText(state, ch))}</p></header>
+        ${ms.length ? `<p class="ms">${ms.map((m) => `<span>🎓 ${esc(m.title)}</span>`).join('')}</p>` : ''}
+        <div class="pol-grid">${ch.photos.map(photoTile).join('')}</div></section>`;
+    }).join('')}`;
+};
+
+function phaseOptions(sel, auto) {
+  return `${auto ? `<option value="">Automatique (selon la date)</option>` : ''}${PHASES.map((p) => `<option value="${p.id}" ${sel === p.id ? 'selected' : ''}>${p.icon} ${p.label}</option>`).join('')}`;
+}
+function exOptions(sel) {
+  const started = EXERCISES.filter((e) => prog(state, e.id).logs.length);
+  const list = started.length ? started : EXERCISES;
+  return `<option value="">Aucun</option>${list.map((e) => `<option value="${e.id}" ${sel === e.id ? 'selected' : ''}>${CATS[e.cat].icon} ${esc(e.title)}</option>`).join('')}`;
+}
+function openPhoto(id) {
+  const p = state.album.find((x) => x.id === id);
+  if (!p) return;
+  $('#modal-body').innerHTML = `
+    <div class="photo-big"><img data-photo="${esc(p.id)}" alt=""></div>
+    <form class="form" data-form="photo" data-id="${esc(p.id)}">
+      <label>Phase d'éducation <select name="phase">${phaseOptions(p.phase)}</select></label>
+      <label>Légende <input name="caption" value="${esc(p.caption || '')}" maxlength="80" placeholder="Premier « assis » réussi !"></label>
+      <label>Date <input type="date" name="date" value="${p.date}" required></label>
+      <label>Exercice lié <select name="ex">${exOptions(p.ex)}</select></label>
+      <label class="check"><input type="checkbox" name="cover" ${p.cover ? 'checked' : ''}> <span>Photo de couverture de l'album</span></label>
+      <button class="btn">Enregistrer</button>
+    </form>
+    <button class="btn ghost block" data-action="photo-del" data-id="${esc(p.id)}">🗑️ Retirer de l'album</button>`;
+  const d = $('#modal');
+  if (!d.open) d.showModal();
+  hydratePhotos($('#modal-body'));
+}
+function openBatch(ids) {
+  $('#modal-body').innerHTML = `
+    <h2>${ids.length} photo${ids.length > 1 ? 's' : ''} ajoutée${ids.length > 1 ? 's' : ''} 📸</h2>
+    <div class="batch">${ids.map((id) => `<img data-photo="${esc(id)}" alt="">`).join('')}</div>
+    <form class="form" data-form="photo-batch" data-ids="${esc(ids.join(','))}">
+      <label>Phase d'éducation <select name="phase">${phaseOptions('', true)}</select></label>
+      <label>Légende (facultatif, pour toutes) <input name="caption" maxlength="80"></label>
+      <label>Exercice lié (facultatif) <select name="ex">${exOptions('')}</select></label>
+      <button class="btn">Ranger dans l'album</button>
+    </form>`;
+  const d = $('#modal');
+  if (!d.open) d.showModal();
+  hydratePhotos($('#modal-body'));
+}
+// Envoie à l'autre téléphone les photos pas encore partagées.
+let uploading = false;
+async function uploadPending() {
+  if (!syncConfig() || uploading) return;
+  uploading = true;
+  try {
+    for (const p of (state.album || []).filter((x) => !x.up)) {
+      const data = await getPhoto(p.id).catch(() => null);
+      if (!data) continue;
+      if (await uploadPhoto(p.id, data).catch(() => false)) {
+        const cur = state.album.find((x) => x.id === p.id);
+        if (cur) { cur.up = true; save(); }
+      }
+    }
+  } finally { uploading = false; }
+}
+async function addPhotos(files) {
+  const ids = [];
+  toast(`Import de ${files.length} photo${files.length > 1 ? 's' : ''}…`, 6000);
+  for (const f of files) {
+    try {
+      const r = await readPhoto(f);
+      const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      await putPhoto(id, r.data);
+      state.album.push({ id, date: r.date, phase: suggestPhase(state, r.date), caption: '', added: Date.now() });
+      ids.push(id);
+    } catch { toast('Une photo n\'a pas pu être lue'); }
+  }
+  save(); rerender();
+  uploadPending();
+  if (ids.length) openBatch(ids);
+}
+async function exportAlbum(kind) {
+  if (!state.album.length) return;
+  toast('Préparation de l\'album…', 8000);
+  try {
+    if (kind === 'html') {
+      const html = await exportHtml(state, byId);
+      download(`Album-${state.profile.name}.html`, html, 'text/html');
+    } else {
+      const pages = await exportPages(state);
+      if (isNative) await shareImages(pages, `L'album de ${state.profile.name}`);
+      else for (const pg of pages) { const a = document.createElement('a'); a.href = pg.data; a.download = pg.name; document.body.appendChild(a); a.click(); a.remove(); await new Promise((r) => setTimeout(r, 300)); }
+    }
+    toast('Album prêt ✨');
+  } catch { toast('Impossible de créer l\'album'); }
+}
+
 views.programme = () => {
   const now = today();
   const week = ageWeeks(state.profile.birth, now);
@@ -482,6 +610,7 @@ views.progres = () => {
   const recent = EXERCISES.flatMap((e) => prog(state, e.id).logs.map((l) => ({ ...l, e }))).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12);
   return `
     <h1 class="page-title">Progrès</h1>
+    <a class="card album-link" href="#album"><span class="big">📸</span><span class="grow"><b>L'album de ${esc(state.profile.name)}</b><br><small class="muted">${(state.album || []).length ? `${state.album.length} photo${state.album.length > 1 ? 's' : ''} · ${chapters(state).length} chapitre${chapters(state).length > 1 ? 's' : ''}` : 'Ajoutez ses premières photos'}</small></span><span class="muted">›</span></a>
     <div class="stats">
       <div class="stat card"><b>🔥 ${streak(state, now)}</b><span>${streak(state, now) > 1 ? 'jours' : 'jour'} de suite</span></div>
       <div class="stat card"><b>🏅 ${bestStreak(state)}</b><span>record</span></div>
@@ -603,12 +732,13 @@ function openEx(id) {
 // ---------------------------------------------------------------------------
 // Navigation et événements
 // ---------------------------------------------------------------------------
-const ROUTES = ['jour', 'programme', 'bienetre', 'points', 'progres', 'plus', 'arrivee', 'planning'];
-const TAB_OF = { arrivee: 'jour', planning: 'plus' };
+const ROUTES = ['jour', 'programme', 'bienetre', 'points', 'progres', 'plus', 'arrivee', 'planning', 'album'];
+const TAB_OF = { arrivee: 'jour', planning: 'plus', album: 'progres' };
 function render() {
   const r = location.hash.slice(1);
   const route = ROUTES.includes(r) ? r : 'jour';
   $('#view').innerHTML = views[route]();
+  hydratePhotos($('#view'));
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === `#${TAB_OF[route] || route}`));
 }
 function rerender() { const y = scrollY; render(); scrollTo(0, y); }
@@ -630,13 +760,13 @@ var sync = createSync({
     document.querySelectorAll('.sync-status').forEach((x) => { x.innerHTML = statusText(st); });
     document.querySelectorAll('.sync-dot').forEach((x) => { x.dataset.state = syncConfig() ? st.state : 'off'; });
   },
-  sets: ['ledger', 'arrival.logs', 'progress.*.logs'],
+  sets: ['ledger', 'arrival.logs', 'progress.*.logs', 'album'],
   exclude: ['settings.sound', 'settings.welcomed'],
 });
 const flushRender = () => setTimeout(() => { if (pendingRender && !typing() && !$('#modal').open) { pendingRender = false; rerender(); } }, 50);
 document.addEventListener('focusout', flushRender);
 $('#modal').addEventListener('close', flushRender);
-bindSyncUI({ toast, onChange: () => { sync.start(); rerender(); } });
+bindSyncUI({ toast, onChange: () => { sync.start(); rerender(); setTimeout(uploadPending, 3000); } });
 // Le guide et l'accueil suivent l'heure réelle : rafraîchissement régulier.
 setInterval(() => {
   const r = location.hash.slice(1) || 'jour';
@@ -659,6 +789,16 @@ document.addEventListener('click', (e) => {
   const now = today();
   switch (el.dataset.action) {
     case 'open': openEx(id); break;
+    case 'photo-edit': openPhoto(id); break;
+    case 'photo-del':
+      if (confirm('Retirer cette photo de l\'album ?')) {
+        state.album = state.album.filter((x) => x.id !== id);
+        delPhoto(id).catch(() => {}); removePhoto(id);
+        save(); $('#modal').close(); rerender();
+      }
+      break;
+    case 'album-html': exportAlbum('html'); break;
+    case 'album-pages': exportAlbum('pages'); break;
     case 'close': $('#modal').close(); break;
     case 'welcome': state.settings.welcomed = true; save(); rerender(); break;
     case 'arr-start':
@@ -775,6 +915,10 @@ document.addEventListener('change', (e) => {
     }).catch(() => toast('Ce fichier n\'est pas une sauvegarde de Calendrier congés'));
     el.value = '';
   }
+  if (el.dataset.action === 'photo-add' && el.files.length) {
+    addPhotos([...el.files]);
+    el.value = '';
+  }
   if (el.dataset.action === 'import' && el.files[0]) {
     el.files[0].text().then((t) => {
       const s = JSON.parse(t);
@@ -792,6 +936,23 @@ document.addEventListener('submit', (e) => {
   if (f.dataset.form === 'reward') {
     state.rewards.push({ id: Date.now().toString(36), icon: d.icon.trim() || '🎁', label: d.label.trim(), cost: Math.max(10, Number(d.cost) || 100) });
     save(); rerender(); toast('Récompense ajoutée');
+  }
+  if (f.dataset.form === 'photo') {
+    const ph = state.album.find((x) => x.id === f.dataset.id);
+    if (ph) {
+      if (d.cover === 'on') for (const x of state.album) x.cover = false;
+      Object.assign(ph, { phase: d.phase, caption: d.caption.trim(), date: d.date || ph.date, ex: d.ex || '', cover: d.cover === 'on' });
+      save(); $('#modal').close(); rerender(); toast('Photo enregistrée');
+    }
+  }
+  if (f.dataset.form === 'photo-batch') {
+    const ids = f.dataset.ids.split(',');
+    for (const ph of state.album.filter((x) => ids.includes(x.id))) {
+      ph.phase = d.phase || suggestPhase(state, ph.date, d.ex ? byId(d.ex).cat : '');
+      if (d.caption.trim()) ph.caption = d.caption.trim();
+      if (d.ex) ph.ex = d.ex;
+    }
+    save(); $('#modal').close(); rerender(); toast('Photos rangées dans l\'album 📸');
   }
   if (f.dataset.form === 'arrival') {
     Object.assign(state.arrival, { pickupDate: d.pickupDate, pickupTime: d.pickupTime, leaveTime: d.leaveTime });
@@ -818,10 +979,10 @@ document.addEventListener('submit', (e) => {
   }
 });
 
-function download(name, content) {
+function download(name, content, type = 'application/json') {
   if (isNative) { shareFile(name, content).catch(() => toast("Impossible d'enregistrer le fichier")); return; }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([content], { type }));
   a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
@@ -899,3 +1060,4 @@ if (isNative) {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { rerender(); nativeSoon(0); if (syncConfig() && sync.status.state !== 'ok') sync.start(); } });
 sync.start();
+setTimeout(uploadPending, 4000);

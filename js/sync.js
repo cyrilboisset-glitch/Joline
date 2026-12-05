@@ -374,3 +374,26 @@ export function bindSyncUI({ toast, onChange }) {
     }
   });
 }
+
+// ---------------------------------------------------------------------------
+// Photos de l'album : stockées à part (une entrée par photo), téléchargées à la demande.
+// ---------------------------------------------------------------------------
+const photoUrl = (pid) => { const c = syncConfig(); return c ? `${c.url}/foyers/${c.id}/photos/${encodeURIComponent(pid)}.json` : null; };
+export async function uploadPhoto(pid, dataUrl) {
+  const u = photoUrl(pid);
+  if (!u) return false;
+  const r = await fetch(u, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dataUrl) });
+  return r.ok;
+}
+export async function downloadPhoto(pid) {
+  const u = photoUrl(pid);
+  if (!u) return null;
+  const r = await fetch(u);
+  if (!r.ok) return null;
+  const v = await r.json();
+  return typeof v === 'string' && v.startsWith('data:image') ? v : null;
+}
+export async function removePhoto(pid) {
+  const u = photoUrl(pid);
+  if (u) await fetch(u, { method: 'DELETE' }).catch(() => {});
+}
