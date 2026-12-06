@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sauvegarde Android (Google) : toutes les données de l'appli, sauf les photos
+     de l'album (trop lourdes : elles sont sauvegardées en ligne avec le partage). -->
+<full-backup-content>
+    <include domain="root" path="." />
+    <exclude domain="root" path="app_webview/Default/IndexedDB/" />
+    <exclude domain="root" path="app_webview/Default/Service Worker/" />
+</full-backup-content>

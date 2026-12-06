@@ -105,11 +105,17 @@ Dossier [`education/`](education/). C'est un programme quotidien d'**éducation 
 - Sur le téléphone : télécharger le fichier, l'ouvrir, puis autoriser « Installer des applis inconnues » pour le navigateur si Android le demande.
 - Dans l'APK, les notifications sont programmées à J-7, J-1 et le jour J à 9 h, **même appli fermée**.
 
-**Mises à jour.** Sans clé permanente, chaque APK est signé avec une clé temporaire différente. Android refuse alors d'installer la nouvelle version par-dessus l'ancienne : il faut désinstaller, ce qui **efface les données**. Avant une mise à jour, faites donc *Réglages › Exporter une sauvegarde*, puis restaurez-la après l'installation.
+**Sauvegarde automatique** (*Réglages* ou *Plus › Sauvegarde automatique*) :
+- un fichier par jour dans **Documents › Joline** du téléphone (les 10 derniers jours), qui reste même après une désinstallation ;
+- avec le partage activé, une copie en ligne par jour, gardée 30 jours, photos comprises ;
+- la sauvegarde Android (Google) de l'appli, sans les photos ;
+- restauration en un geste depuis une copie en ligne ou un fichier, pour la santé et l'éducation ensemble.
 
-Pour des mises à jour sans désinstallation, ajoutez dans *Settings › Secrets and variables › Actions* :
+**Mises à jour sans perte.** Ajoutez une clé de signature permanente dans *Settings › Secrets and variables › Actions* :
 - `KEYSTORE_BASE64` : le fichier keystore encodé en base64 ;
 - `KEYSTORE_PASSWORD` : son mot de passe (alias `joline`).
+
+Les APK suivants s'installent alors par-dessus le précédent, sans désinstaller. Gardez une copie de la clé : sans elle, on ne peut plus publier de mise à jour installable par-dessus.
 
 ## Installer la version web sur le téléphone
 

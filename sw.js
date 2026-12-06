@@ -1,7 +1,7 @@
 // Service worker : fonctionnement hors ligne et ouverture de l'appli depuis une notification.
-const CACHE = 'joline-v3';
+const CACHE = 'joline-v4';
 const ASSETS = [
-  './', 'index.html', 'css/style.css', 'js/app.js', 'js/data.js', 'js/schedule.js', 'js/native.js', 'js/sync.js',
+  './', 'index.html', 'css/style.css', 'js/app.js', 'js/data.js', 'js/schedule.js', 'js/native.js', 'js/sync.js', 'js/backup.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 

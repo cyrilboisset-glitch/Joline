@@ -6,6 +6,7 @@ import {
   maxSessions, sessionsOn, hardOn, DAILY_TRAINING_CAP, trainingPointsOn, earned, balance, rankOf, redeem,
   DEFAULT_REWARDS, dailyBonuses,
 } from './plan.js';
+import { backupPanel, bindBackupUI, startAutoBackup } from '../../js/backup.js';
 import { createSync, syncPanel, bindSyncUI, syncConfig, statusText, uploadPhoto, downloadPhoto, removePhoto } from '../../js/sync.js';
 import { PHASES, phaseById, suggestPhase, putPhoto, getPhoto, delPhoto, readPhoto, chapters, ageAt, frShort, rangeText, milestones, exportHtml, exportPages } from './album.js';
 import { shareImages } from './native.js';
@@ -629,6 +630,7 @@ views.plus = () => {
   const p = state.profile;
   return `
     <h1 class="page-title">Plus</h1>
+    ${backupPanel()}
     ${syncPanel(sync.status)}
     <section class="card"><h2>🎯 Les règles d'or</h2>${PRINCIPLES.map(([t, d]) => `<details><summary>${esc(t)}</summary><p>${esc(d)}</p></details>`).join('')}</section>
     <section class="card"><h2>🍗 Récompenses et marqueur</h2>
@@ -793,7 +795,7 @@ document.addEventListener('click', (e) => {
     case 'photo-del':
       if (confirm('Retirer cette photo de l\'album ?')) {
         state.album = state.album.filter((x) => x.id !== id);
-        delPhoto(id).catch(() => {}); removePhoto(id);
+        delPhoto(id).catch(() => {}); // la copie en ligne reste, comme sauvegarde
         save(); $('#modal').close(); rerender();
       }
       break;
@@ -1060,4 +1062,6 @@ if (isNative) {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { rerender(); nativeSoon(0); if (syncConfig() && sync.status.state !== 'ok') sync.start(); } });
 sync.start();
+bindBackupUI({ toast, onRestored: (full) => { if (full) location.reload(); else rerender(); } });
+startAutoBackup();
 setTimeout(uploadPending, 4000);

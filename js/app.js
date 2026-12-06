@@ -6,6 +6,7 @@ import {
 } from './schedule.js';
 import { isNative, shareFile, scheduleAll, notificationStatus, requestNotifications, updateWidget } from './native.js';
 import { createSync, syncPanel, bindSyncUI, syncConfig, statusText } from './sync.js';
+import { backupPanel, bindBackupUI, startAutoBackup } from './backup.js';
 
 // ---------------------------------------------------------------------------
 // État (stocké sur l'appareil, dans le navigateur)
@@ -384,6 +385,7 @@ views.reglages = () => {
   const notif = isNative ? (nativeNotif || 'prompt') : 'Notification' in window ? Notification.permission : 'unsupported';
   return `
     <h1 class="page-title">Réglages</h1>
+    ${backupPanel()}
     ${syncPanel(sync.status)}
     <form data-form="profile" class="form">
       <section class="card">
@@ -874,3 +876,5 @@ document.addEventListener('visibilitychange', () => {
   if (isNative) scheduleNativeSoon(0); else checkNotifications();
 });
 sync.start();
+bindBackupUI({ toast, onRestored: (full) => { if (full) location.reload(); else rerender(); } });
+startAutoBackup();
